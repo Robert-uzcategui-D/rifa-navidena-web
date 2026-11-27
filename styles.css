@@ -2278,6 +2278,223 @@ body.role-vendedor [data-admin-only] {
   }
 }
 
+/* ==========================================================================
+   CONTROL DE 10 LOTES (100 NÚMEROS C/U · 1 PAGO MÓVIL POR LOTE)
+   ========================================================================== */
+.lotes-summary-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.lotes-stat-chip {
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radio-sm);
+  background-color: var(--papel);
+  border: 1px solid var(--borde);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.lotes-stat-chip__label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+}
+
+.lotes-stat-chip__value {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--rojo-profundo);
+}
+
+.lotes-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.87rem;
+  --label-2: "Administradora";
+  --label-3: "Boletos";
+  --label-4: "Recaudado";
+  --label-5: "Pago Móvil único";
+  --label-6: "Acciones";
+}
+
+.lotes-table caption {
+  text-align: left;
+  padding: 0.6rem 0.85rem;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--tinta-suave);
+  font-size: 0.78rem;
+  background-color: var(--banda);
+  border-bottom: 1px solid var(--borde);
+}
+
+.lotes-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+.lotes-table th,
+.lotes-table td {
+  padding: 0.68rem 0.78rem;
+  border-bottom: 1px solid var(--borde);
+  text-align: left;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.lotes-table th {
+  text-wrap: balance;
+}
+
+.lotes-table thead th {
+  background-color: var(--rojo-profundo);
+  color: var(--hoja);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lotes-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background-color: #ffffff;
+  font-weight: 800;
+  color: var(--rojo-profundo);
+  white-space: nowrap;
+}
+
+.lote-badge {
+  display: inline-block;
+  padding: 0.2rem 0.56rem;
+  border-radius: var(--radio-sm);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lote-badge--pendiente {
+  background-color: var(--banda);
+  color: var(--tinta-suave);
+  border: 1px solid var(--borde-fuerte);
+}
+
+.lote-badge--reportado {
+  background-color: var(--oro-papel);
+  color: var(--oro-texto);
+  border: 1px solid var(--oro);
+}
+
+.lote-badge--verificado {
+  background-color: var(--verde-papel);
+  color: var(--verde-pino);
+  border: 1px solid var(--verde-borde);
+}
+
+.log-badge--LIQUIDACION_LOTE {
+  background-color: #ede9fe;
+  color: #4c1d95;
+}
+
+.ref-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.ref-chip {
+  min-block-size: 1.9rem;
+  padding: 0.2rem 0.58rem;
+  border-radius: var(--radio-sm);
+  border: 1px solid var(--borde-fuerte);
+  background-color: var(--banda);
+  color: var(--tinta);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ref-chip:hover {
+  background-color: var(--verde-papel);
+  border-color: var(--verde-pino);
+  color: var(--verde-pino);
+}
+
+.auth-note {
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radio-sm);
+  background-color: var(--banda);
+  border: 1px solid var(--borde);
+  border-left: 3px solid var(--rojo-navidad);
+  font-size: 0.84rem;
+  color: var(--tinta);
+  text-wrap: pretty;
+}
+
+@container (width < 640px) {
+  .lotes-table,
+  .lotes-table caption,
+  .lotes-table thead,
+  .lotes-table tbody,
+  .lotes-table tr,
+  .lotes-table th,
+  .lotes-table td {
+    display: block;
+  }
+
+  .lotes-table caption {
+    width: 100%;
+  }
+
+  .lotes-table thead {
+    display: none;
+  }
+
+  .lotes-table tr {
+    margin: 0.65rem;
+    border: 1px solid var(--borde-fuerte);
+    border-radius: var(--radio-sm);
+    overflow: hidden;
+    background-color: #ffffff;
+  }
+
+  .lotes-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background-color: var(--banda);
+    border-bottom: 1px solid var(--borde-fuerte);
+  }
+
+  .lotes-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.8rem;
+  }
+
+  .lotes-table td:nth-child(2)::before { content: var(--label-2) ": "; font-weight: 700; color: var(--tinta-suave); }
+  .lotes-table td:nth-child(3)::before { content: var(--label-3) ": "; font-weight: 700; color: var(--tinta-suave); }
+  .lotes-table td:nth-child(4)::before { content: var(--label-4) ": "; font-weight: 700; color: var(--tinta-suave); }
+  .lotes-table td:nth-child(5)::before { content: var(--label-5) ": "; font-weight: 700; color: var(--tinta-suave); }
+  .lotes-table td:nth-child(6)::before { content: var(--label-6) ": "; font-weight: 700; color: var(--tinta-suave); }
+}
+
 @media (forced-colors: active) {
   .hero-header,
   .hero-price-card,
@@ -2285,6 +2502,7 @@ body.role-vendedor [data-admin-only] {
   .grid-toolbar,
   .centena-block,
   .panel-card,
+  .lotes-stat-chip,
   dialog {
     border-color: CanvasText;
     outline-color: CanvasText;
@@ -2295,7 +2513,9 @@ body.role-vendedor [data-admin-only] {
   .btn,
   .filter-pill,
   .centena-pill,
-  .num-tile {
+  .num-tile,
+  .lote-badge,
+  .ref-chip {
     border: 1px solid ButtonText;
     background-color: Canvas;
     background-image: none;

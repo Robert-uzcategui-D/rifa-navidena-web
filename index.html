@@ -42,7 +42,7 @@
         </div>
 
         <div class="hero-actions" data-management-only>
-          <button type="button" id="btn-auth" class="btn btn-outline-light">Acceso Admin / Vendedor</button>
+          <button type="button" id="btn-auth" class="btn btn-outline-light">Acceso Admin</button>
           <button type="button" id="btn-whatsapp-mode" class="btn btn-gold">
             <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="currentColor" d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4V5zm4 4v2h8V9H8zm0 4v2h5v-2H8z"/>
@@ -80,8 +80,8 @@
     </header>
 
     <div id="public-readonly-notice" class="public-notice" hidden data-management-only>
-      <span>Vista pública de disponibilidad (sin datos privados). ¿Eres vendedor o administrador?</span>
-      <button type="button" id="btn-notice-login" class="btn btn-pine btn-sm">Iniciar sesión</button>
+      <span>Tablero público en vivo (sin pasarela ni datos bancarios). Para comprar un número, elige uno disponible y coordina con tu administradora.</span>
+      <button type="button" id="btn-notice-login" class="btn btn-pine btn-sm">Acceso Admin</button>
     </div>
 
     <!-- Banner simplificado exclusivo de Vista Estados de WhatsApp -->
@@ -152,7 +152,7 @@
         Tabla de Números (000–999)
       </button>
       <button type="button" id="tab-sellers" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-sellers" data-staff-only>
-        Vendedores y Bloques
+        10 Lotes y Administradoras
       </button>
       <button type="button" id="tab-logs" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-logs" data-staff-only>
         Logs y Auditoría
@@ -164,14 +164,14 @@
       <section id="view-grid" role="tabpanel" aria-labelledby="tab-grid">
         <div class="grid-toolbar" data-management-only>
           <div class="search-box">
-            <label for="search-input" class="visually-hidden">Buscar por número, vendedor, comprador, teléfono o referencia</label>
+            <label for="search-input" class="visually-hidden">Buscar por número, administradora, comprador, cédula, teléfono o referencia</label>
             <svg class="search-box__icon" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/>
             </svg>
             <input
               type="search"
               id="search-input"
-              placeholder="Buscar número (ej. 042), vendedor, comprador o referencia…"
+              placeholder="Buscar número (ej. 042), administradora, comprador, cédula o referencia…"
               autocomplete="off"
             >
             <button type="button" id="btn-clear-search" class="clear-btn" hidden aria-label="Limpiar búsqueda">✕</button>
@@ -186,10 +186,10 @@
             </div>
 
             <div class="vendor-filter-wrap" data-staff-only>
-              <label for="filter-vendedor" class="visually-hidden">Filtrar por vendedor</label>
+              <label for="filter-vendedor" class="visually-hidden">Filtrar por administradora</label>
               <select id="filter-vendedor">
-                <option value="__ALL__">Todos los vendedores</option>
-                <option value="__UNASSIGNED__">Sin vendedor asignado</option>
+                <option value="__ALL__">Todas las administradoras</option>
+                <option value="__UNASSIGNED__">Sin administradora asignada</option>
               </select>
             </div>
           </div>
@@ -226,13 +226,56 @@
         </div>
       </section>
 
-      <!-- VISTA 2: VENDEDORES, BLOQUES Y AUTORIZACIÓN -->
+      <!-- VISTA 2: 10 LOTES, ADMINISTRADORAS Y AUTORIZACIÓN -->
       <section id="view-sellers" role="tabpanel" aria-labelledby="tab-sellers" hidden>
         <div class="sellers-layout">
+          <section id="lotes-card" class="panel-card" aria-labelledby="lotes-heading">
+            <div class="panel-card__header">
+              <h2 id="lotes-heading">Control de 10 Lotes (100 Números c/u · 1 Pago Móvil por Lote)</h2>
+              <p>Cada administradora cobra sus 100 números y reporta un solo Pago Móvil por el lote completo para que la Organizadora Principal lo verifique.</p>
+            </div>
+
+            <div class="lotes-summary-bar" aria-label="Resumen de liquidación de los 10 lotes">
+              <div class="lotes-stat-chip">
+                <span class="lotes-stat-chip__label">Lotes asignados</span>
+                <strong id="lotes-stat-asignados" class="lotes-stat-chip__value">0 / 10</strong>
+              </div>
+              <div class="lotes-stat-chip">
+                <span class="lotes-stat-chip__label">Pagos reportados</span>
+                <strong id="lotes-stat-reportados" class="lotes-stat-chip__value">0 / 10</strong>
+              </div>
+              <div class="lotes-stat-chip">
+                <span class="lotes-stat-chip__label">Verificados ✓</span>
+                <strong id="lotes-stat-verificados" class="lotes-stat-chip__value">0 / 10</strong>
+              </div>
+              <div class="lotes-stat-chip">
+                <span class="lotes-stat-chip__label">Liquidado total</span>
+                <strong id="lotes-stat-liquidado" class="lotes-stat-chip__value">$0 / $5,000</strong>
+              </div>
+            </div>
+
+            <div tabindex="0" role="region" aria-labelledby="lotes-table-caption" class="table-wrapper">
+              <table class="lotes-table" id="lotes-table">
+                <caption id="lotes-table-caption">Liquidación por lote de 100 números</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Lote</th>
+                    <th scope="col">Administradora</th>
+                    <th scope="col">Boletos</th>
+                    <th scope="col">Recaudado</th>
+                    <th scope="col">Pago Móvil único</th>
+                    <th scope="col">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="lotes-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+
           <section id="block-assign-card" class="panel-card" aria-labelledby="bloque-heading" data-admin-only>
             <div class="panel-card__header">
-              <h2 id="bloque-heading">Asignar Bloque o Números a Vendedor</h2>
-              <p>Solo el Administrador puede repartir rangos completos (ej. 100 al 149) o liberar bloques.</p>
+              <h2 id="bloque-heading">Asignar Bloque o Números Manualmente</h2>
+              <p>Solo la Organizadora Principal puede repartir rangos específicos (ej. 100 al 149) o liberar bloques.</p>
             </div>
 
             <form id="form-bloque" class="form-stack" novalidate>
@@ -425,8 +468,8 @@
                 </div>
 
                 <div class="field">
-                  <label for="invite-nombre">Nombre exacto del vendedor</label>
-                  <span id="invite-nombre-hint" class="hint">Debe coincidir con el nombre asignado en bloques.</span>
+                  <label for="invite-nombre">Nombre exacto de la administradora</label>
+                  <span id="invite-nombre-hint" class="hint">Debe coincidir con el nombre asignado en el lote.</span>
                   <input
                     type="text"
                     id="invite-nombre"
@@ -438,15 +481,15 @@
                     data-error="err-invite-nombre"
                   >
                   <div id="err-invite-nombre" class="error-msg">
-                    <span role="img" aria-label="Error">❌</span> Indica el nombre del vendedor (mín. 2 caracteres).
+                    <span role="img" aria-label="Error">❌</span> Indica el nombre de la administradora (mín. 2 caracteres).
                   </div>
                 </div>
 
                 <div class="field">
                   <label for="invite-rol">Rol</label>
                   <select id="invite-rol">
-                    <option value="vendedor">Vendedor (solo su bloque)</option>
-                    <option value="admin">Administrador (acceso total)</option>
+                    <option value="vendedor">Administradora de Lote (100 números)</option>
+                    <option value="admin">Organizadora Principal (acceso total)</option>
                   </select>
                 </div>
               </div>
@@ -486,9 +529,10 @@
             <select id="logs-action-filter" aria-label="Filtrar por tipo de acción">
               <option value="__ALL__">Todas las acciones</option>
               <option value="CAMBIO_ESTADO">Cambios de estado</option>
-              <option value="ASIGNACION_VENDEDOR">Asignación de vendedor</option>
+              <option value="ASIGNACION_VENDEDOR">Asignación de lote / encargada</option>
               <option value="EDICION_DATOS">Edición de datos</option>
               <option value="LIBERACION">Liberación de número</option>
+              <option value="LIQUIDACION_LOTE">Liquidación Pago Móvil (Lote)</option>
             </select>
             <span id="logs-count" class="search-count">0 eventos</span>
           </div>
@@ -586,22 +630,22 @@
 
         <div class="field-row">
           <div class="field">
-            <label for="edit-vendedor">Vendedor asignado</label>
-            <span id="edit-vendedor-hint" class="hint">Persona responsable de este número.</span>
+            <label for="edit-vendedor">Administradora / Encargada</label>
+            <span id="edit-vendedor-hint" class="hint">Encargada responsable de este número.</span>
             <input
               type="text"
               id="edit-vendedor"
               list="vendedores-datalist"
               maxlength="80"
-              placeholder="Ej. Marco / Ana Pérez"
+              placeholder="Ej. Ana Pérez"
               autocomplete="off"
               aria-describedby="edit-vendedor-hint"
             >
           </div>
 
           <div class="field">
-            <label for="edit-vendedor-tel">Teléfono vendedor (opcional)</label>
-            <span id="edit-vendedor-tel-hint" class="hint">Para verificación rápida del bloque.</span>
+            <label for="edit-vendedor-tel">Teléfono encargada (opcional)</label>
+            <span id="edit-vendedor-tel-hint" class="hint">Para verificación rápida del lote.</span>
             <input
               type="tel"
               id="edit-vendedor-tel"
@@ -638,42 +682,67 @@
           </div>
 
           <div class="field">
-            <label for="edit-comprador-tel">Teléfono del comprador</label>
-            <span id="edit-comprador-tel-hint" class="hint">WhatsApp de contacto (ej. +58 414 0000000).</span>
-            <div class="input-with-action">
-              <input
-                type="tel"
-                id="edit-comprador-tel"
-                maxlength="25"
-                pattern="^[0-9\+\(\)\- ]{7,25}$"
-                placeholder="+58 414 0000000"
-                autocomplete="tel"
-                aria-describedby="edit-comprador-tel-hint"
-                data-error="err-comprador-tel"
-              >
-              <a id="btn-open-buyer-wa" class="btn btn-soft btn-sm" href="#" target="_blank" rel="noopener noreferrer" hidden>WhatsApp</a>
-            </div>
-            <div id="err-comprador-tel" class="error-msg">
-              <span role="img" aria-label="Error">❌</span> Formato de teléfono inválido (mínimo 7 dígitos).
+            <label for="edit-comprador-cedula">Cédula del comprador (opcional)</label>
+            <span id="edit-comprador-cedula-hint" class="hint">Ej. V-12345678 (4–30 caracteres).</span>
+            <input
+              type="text"
+              id="edit-comprador-cedula"
+              minlength="4"
+              maxlength="30"
+              pattern="^[A-Za-z0-9 .-]{4,30}$"
+              placeholder="V-12345678"
+              autocomplete="off"
+              aria-describedby="edit-comprador-cedula-hint"
+              data-error="err-comprador-cedula"
+            >
+            <div id="err-comprador-cedula" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> Usa entre 4 y 30 caracteres (letras, números, guiones).
             </div>
           </div>
         </div>
 
         <div class="field">
-          <label for="edit-referencia">Referencia / método de pago</label>
-          <span id="edit-ref-hint" class="hint">Obligatoria al marcar Pagado (ej. Pago Móvil #8492, Efectivo, Zelle).</span>
+          <label for="edit-comprador-tel">Teléfono del comprador</label>
+          <span id="edit-comprador-tel-hint" class="hint">WhatsApp de contacto (ej. +58 414 0000000).</span>
+          <div class="input-with-action">
+            <input
+              type="tel"
+              id="edit-comprador-tel"
+              maxlength="25"
+              pattern="^[0-9\+\(\)\- ]{7,25}$"
+              placeholder="+58 414 0000000"
+              autocomplete="tel"
+              aria-describedby="edit-comprador-tel-hint"
+              data-error="err-comprador-tel"
+            >
+            <a id="btn-open-buyer-wa" class="btn btn-soft btn-sm" href="#" target="_blank" rel="noopener noreferrer" hidden>WhatsApp</a>
+          </div>
+          <div id="err-comprador-tel" class="error-msg">
+            <span role="img" aria-label="Error">❌</span> Formato de teléfono inválido (mínimo 7 dígitos).
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="edit-referencia">Referencia / método de cobro de la administradora</label>
+          <span id="edit-ref-hint" class="hint">Obligatoria al marcar Pagado (ej. Efectivo, Pago Móvil, Zelle).</span>
           <input
             type="text"
             id="edit-referencia"
             minlength="2"
             maxlength="120"
-            placeholder="Ref. #0000 · Pago Móvil / Efectivo / Zelle"
+            placeholder="Ref. #0000 · Efectivo / Pago Móvil / Zelle"
             autocomplete="off"
             aria-describedby="edit-ref-hint"
             data-error="err-referencia"
           >
           <div id="err-referencia" class="error-msg">
-            <span role="img" aria-label="Error">❌</span> La referencia o método de pago es obligatoria para Pagado.
+            <span role="img" aria-label="Error">❌</span> La referencia o método de cobro es obligatoria para Pagado.
+          </div>
+          <div class="ref-quick-chips" role="group" aria-label="Atajos rápidos de método de cobro">
+            <button type="button" class="ref-chip" data-ref-preset="Efectivo (Encargada)">Efectivo</button>
+            <button type="button" class="ref-chip" data-ref-preset="Pago Móvil #">Pago Móvil</button>
+            <button type="button" class="ref-chip" data-ref-preset="Zelle · ">Zelle</button>
+            <button type="button" class="ref-chip" data-ref-preset="Transferencia #">Transferencia</button>
           </div>
         </div>
 
@@ -768,18 +837,22 @@
     </div>
   </dialog>
 
-  <!-- MODAL 3: ACCESO Y PERMISOS (ADMIN / VENDEDOR) -->
+  <!-- MODAL 3: ACCESO EXCLUSIVO ADMINISTRADORAS -->
   <dialog id="modal-auth" closedby="any" aria-labelledby="modal-auth-title">
     <div class="dialog-shell">
       <header class="dialog-header">
         <div>
           <span class="dialog-eyebrow">Control de Acceso</span>
-          <h1 id="modal-auth-title" class="dialog-title">Acceso Admin y Vendedores</h1>
+          <h1 id="modal-auth-title" class="dialog-title">Acceso Exclusivo · Administradoras</h1>
         </div>
         <button type="button" class="dialog-close" data-close-dialog="modal-auth" aria-label="Cerrar acceso">✕</button>
       </header>
 
       <div class="dialog-body form-stack">
+        <p class="auth-note">
+          Uso interno para la Organizadora Principal y las 10 Administradoras de Lote autorizadas. Los compradores no necesitan cuenta.
+        </p>
+
         <div id="auth-session-box" class="auth-session-box" hidden>
           <p id="auth-session-summary"></p>
           <button type="button" id="btn-logout" class="btn btn-danger-outline btn-sm">Cerrar sesión</button>
@@ -800,8 +873,8 @@
           <div id="auth-signup-fields" class="field-row" hidden>
             <div class="field">
               <label for="auth-nombre">Nombre completo</label>
-              <span id="auth-nombre-hint" class="hint">Tu nombre para identificar tus ventas.</span>
-              <input type="text" id="auth-nombre" minlength="2" maxlength="80" placeholder="Ej. Marco Damasco" aria-describedby="auth-nombre-hint" data-error="err-auth-nombre">
+              <span id="auth-nombre-hint" class="hint">Debe coincidir con tu lote asignado.</span>
+              <input type="text" id="auth-nombre" minlength="2" maxlength="80" placeholder="Ej. Ana Pérez" aria-describedby="auth-nombre-hint" data-error="err-auth-nombre">
               <div id="err-auth-nombre" class="error-msg">
                 <span role="img" aria-label="Error">❌</span> Ingresa tu nombre (mín. 2 caracteres).
               </div>
@@ -814,7 +887,7 @@
 
           <div class="field">
             <label for="auth-email">Correo electrónico</label>
-            <input type="email" id="auth-email" required autocomplete="email" placeholder="tu@correo.com" data-error="err-auth-email">
+            <input type="email" id="auth-email" required autocomplete="email" placeholder="administradora@correo.com" data-error="err-auth-email">
             <div id="err-auth-email" class="error-msg">
               <span role="img" aria-label="Error">❌</span> Ingresa un correo electrónico válido.
             </div>
@@ -837,6 +910,171 @@
           </footer>
         </form>
       </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL 4: ASIGNAR LOTE DE 100 NÚMEROS A UNA ADMINISTRADORA -->
+  <dialog id="modal-lote-asignar" closedby="any" aria-labelledby="modal-lote-asignar-title">
+    <div class="dialog-shell">
+      <header class="dialog-header">
+        <div>
+          <span class="dialog-eyebrow">Organización por Lotes</span>
+          <h1 id="modal-lote-asignar-title" class="dialog-title">Asignar <span id="modal-lote-asignar-badge" class="number-pill">Lote 1</span></h1>
+        </div>
+        <button type="button" class="dialog-close" data-close-dialog="modal-lote-asignar" aria-label="Cerrar asignación de lote">✕</button>
+      </header>
+
+      <form id="form-lote-asignar" class="dialog-body form-stack" novalidate>
+        <div class="field-row">
+          <div class="field">
+            <label for="lote-asignar-nombre">Nombre de la administradora</label>
+            <span id="lote-asignar-nombre-hint" class="hint">Responsable de cobrar los 100 números del lote.</span>
+            <input
+              type="text"
+              id="lote-asignar-nombre"
+              list="vendedores-datalist"
+              required
+              minlength="2"
+              maxlength="80"
+              placeholder="Ej. Ana Pérez"
+              aria-describedby="lote-asignar-nombre-hint"
+              data-error="err-lote-asignar-nombre"
+            >
+            <div id="err-lote-asignar-nombre" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> Indica el nombre de la administradora (2–80 caracteres).
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="lote-asignar-tel">Teléfono (opcional)</label>
+            <input
+              type="tel"
+              id="lote-asignar-tel"
+              maxlength="25"
+              pattern="^[0-9\+\(\)\- ]{7,25}$"
+              placeholder="+58 412 0000000"
+              data-error="err-lote-asignar-tel"
+            >
+            <div id="err-lote-asignar-tel" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> Teléfono inválido (7–25 caracteres).
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="lote-asignar-email">Correo para autorizar acceso inmediato (opcional)</label>
+          <span id="lote-asignar-email-hint" class="hint">Si lo indicas, podrá activar su cuenta directamente con ese correo.</span>
+          <input
+            type="email"
+            id="lote-asignar-email"
+            placeholder="encargada@correo.com"
+            aria-describedby="lote-asignar-email-hint"
+            data-error="err-lote-asignar-email"
+          >
+          <div id="err-lote-asignar-email" class="error-msg">
+            <span role="img" aria-label="Error">❌</span> Ingresa un correo electrónico válido.
+          </div>
+        </div>
+
+        <label class="checkbox-label">
+          <input type="checkbox" id="lote-asignar-solo-libres" checked>
+          <span>Proteger números ya apartados o pagados (aplicar solo a <strong>libres</strong>)</span>
+        </label>
+
+        <div id="lote-asignar-error-box" class="conflict-alert" hidden role="status"></div>
+
+        <footer class="dialog-footer">
+          <div class="dialog-footer__secondary">
+            <button type="button" id="btn-lote-liberar" class="btn btn-danger-outline btn-sm">Quitar encargada</button>
+          </div>
+          <div class="dialog-footer__primary">
+            <button type="button" class="btn btn-outline-dark" data-close-dialog="modal-lote-asignar">Cancelar</button>
+            <button type="submit" id="btn-submit-lote-asignar" class="btn btn-pine">Asignar 100 números</button>
+          </div>
+        </footer>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- MODAL 5: LIQUIDACIÓN DE 1 SOLO PAGO MÓVIL DEL LOTE -->
+  <dialog id="modal-lote-pago" closedby="any" aria-labelledby="modal-lote-pago-title">
+    <div class="dialog-shell">
+      <header class="dialog-header">
+        <div>
+          <span class="dialog-eyebrow">Liquidación Única (100 Números)</span>
+          <h1 id="modal-lote-pago-title" class="dialog-title">Pago Móvil <span id="modal-lote-pago-badge" class="number-pill">Lote 1</span></h1>
+        </div>
+        <button type="button" class="dialog-close" data-close-dialog="modal-lote-pago" aria-label="Cerrar liquidación">✕</button>
+      </header>
+
+      <form id="form-lote-pago" class="dialog-body form-stack" novalidate>
+        <div id="lote-pago-resumen" class="block-preview"></div>
+
+        <fieldset class="estado-fieldset">
+          <legend>Estado de liquidación del lote completo</legend>
+          <div class="estado-options">
+            <label class="estado-radio estado-radio--libre">
+              <input type="radio" name="lote-estado-pago" value="pendiente">
+              <span>Pendiente</span>
+            </label>
+            <label class="estado-radio estado-radio--apartado">
+              <input type="radio" name="lote-estado-pago" value="reportado">
+              <span>★ Reportado</span>
+            </label>
+            <label class="estado-radio estado-radio--pagado">
+              <input type="radio" name="lote-estado-pago" value="verificado">
+              <span>✓ Verificado</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="lote-pago-ref">Referencia del Pago Móvil único</label>
+            <span id="lote-pago-ref-hint" class="hint">Número de referencia del pago completo del lote (sin cuentas publicadas).</span>
+            <input
+              type="text"
+              id="lote-pago-ref"
+              minlength="2"
+              maxlength="120"
+              placeholder="Ej. Ref. Pago Móvil #849210"
+              aria-describedby="lote-pago-ref-hint"
+              data-error="err-lote-pago-ref"
+            >
+            <div id="err-lote-pago-ref" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> Indica la referencia del Pago Móvil (mín. 2 caracteres).
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="lote-pago-monto">Monto transferido (opcional)</label>
+            <input
+              type="text"
+              id="lote-pago-monto"
+              maxlength="40"
+              placeholder="Ej. $500 USD / Bs"
+            >
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="lote-pago-notas">Observaciones (opcional)</label>
+          <input
+            type="text"
+            id="lote-pago-notas"
+            maxlength="240"
+            placeholder="Ej. Transferido el 27/11 al cierre del lote"
+          >
+        </div>
+
+        <p id="lote-pago-meta" class="dialog-meta"></p>
+        <div id="lote-pago-error-box" class="conflict-alert" hidden role="status"></div>
+
+        <footer class="dialog-footer">
+          <button type="button" class="btn btn-outline-dark" data-close-dialog="modal-lote-pago">Cancelar</button>
+          <button type="submit" id="btn-submit-lote-pago" class="btn btn-pine">Guardar liquidación del lote</button>
+        </footer>
+      </form>
     </div>
   </dialog>
 

@@ -33,6 +33,7 @@
   const state = {
     config: loadConfig(),
     numbers: new Map(),
+    lotes: new Map(),
     tileMap: new Map(),
     centenaCards: [],
     logs: [],
@@ -61,6 +62,7 @@
     whatsappHighlightFree: true,
     editingNumero: null,
     editingSnapshot: null,
+    editingLote: null,
     isSavingNumber: false,
     snowEnabled: true,
     snowAnimId: null,
@@ -154,6 +156,11 @@
       'btn-wa-download-png',
       'btn-wa-hide-bar',
       'btn-wa-exit',
+      'lotes-stat-asignados',
+      'lotes-stat-reportados',
+      'lotes-stat-verificados',
+      'lotes-stat-liquidado',
+      'lotes-tbody',
       'modal-numero',
       'modal-numero-badge',
       'numero-conflict-alert',
@@ -161,6 +168,7 @@
       'edit-vendedor',
       'edit-vendedor-tel',
       'edit-comprador-nombre',
+      'edit-comprador-cedula',
       'edit-comprador-tel',
       'btn-open-buyer-wa',
       'edit-referencia',
@@ -168,6 +176,26 @@
       'btn-copy-ticket',
       'btn-liberar-numero',
       'btn-save-numero',
+      'modal-lote-asignar',
+      'modal-lote-asignar-badge',
+      'form-lote-asignar',
+      'lote-asignar-nombre',
+      'lote-asignar-tel',
+      'lote-asignar-email',
+      'lote-asignar-solo-libres',
+      'lote-asignar-error-box',
+      'btn-lote-liberar',
+      'btn-submit-lote-asignar',
+      'modal-lote-pago',
+      'modal-lote-pago-badge',
+      'lote-pago-resumen',
+      'form-lote-pago',
+      'lote-pago-ref',
+      'lote-pago-monto',
+      'lote-pago-notas',
+      'lote-pago-meta',
+      'lote-pago-error-box',
+      'btn-submit-lote-pago',
       'modal-config',
       'form-config',
       'config-titulo',
@@ -268,6 +296,7 @@
       vendedor: row.vendedor ? String(row.vendedor).trim() : '',
       vendedor_telefono: row.vendedor_telefono ? String(row.vendedor_telefono).trim() : '',
       comprador_nombre: row.comprador_nombre ? String(row.comprador_nombre).trim() : '',
+      comprador_cedula: row.comprador_cedula ? String(row.comprador_cedula).trim() : '',
       comprador_telefono: row.comprador_telefono ? String(row.comprador_telefono).trim() : '',
       referencia_pago: row.referencia_pago ? String(row.referencia_pago).trim() : '',
       updated_at: row.updated_at || new Date().toISOString(),
@@ -281,6 +310,7 @@
       vendedor: '',
       vendedor_telefono: '',
       comprador_nombre: '',
+      comprador_cedula: '',
       comprador_telefono: '',
       referencia_pago: '',
       updated_at: new Date().toISOString(),
@@ -317,14 +347,14 @@
     document.body.classList.add(`role-${rol}`);
 
     if (rol === Logic.ROLES.ADMIN) {
-      dom['role-badge'].textContent = `Rol: Admin (${state.actor.nombre})`;
+      dom['role-badge'].textContent = `Admin Principal (${state.actor.nombre})`;
       dom['btn-auth'].textContent = 'Mi Cuenta';
     } else if (rol === Logic.ROLES.VENDEDOR) {
-      dom['role-badge'].textContent = `Rol: Vendedor (${state.actor.nombre})`;
+      dom['role-badge'].textContent = `Admin Lote (${state.actor.nombre})`;
       dom['btn-auth'].textContent = 'Mi Cuenta';
     } else {
       dom['role-badge'].textContent = 'Vista Pública (Sin PII)';
-      dom['btn-auth'].textContent = 'Acceso Admin / Vendedor';
+      dom['btn-auth'].textContent = 'Acceso Admin';
     }
 
     dom['public-readonly-notice'].hidden = !(state.serviceOk && rol === Logic.ROLES.PUBLIC && !state.whatsappMode);
@@ -917,7 +947,7 @@
           }
           if (match && query) {
             const searchable = canSeePrivateDetails(row)
-              ? [row.numero, row.vendedor, row.comprador_nombre, row.comprador_telefono, row.referencia_pago]
+              ? [row.numero, row.vendedor, row.comprador_nombre, row.comprador_cedula, row.comprador_telefono, row.referencia_pago]
               : [row.numero, row.estado];
             match = searchable.join(' ').toLowerCase().includes(query);
           }
@@ -985,8 +1015,8 @@
     dom['vendedores-datalist'].textContent = '';
     dom['filter-vendedor'].textContent = '';
     dom['filter-vendedor'].append(
-      new Option('Todos los vendedores', '__ALL__'),
-      new Option('Sin vendedor asignado', '__UNASSIGNED__')
+      new Option('Todas las administradoras', '__ALL__'),
+      new Option('Sin administradora asignada', '__UNASSIGNED__')
     );
 
     dom['wa-block-filter'].querySelectorAll('option[data-vendor-opt="true"]').forEach((n) => n.remove());
@@ -998,7 +1028,7 @@
 
       dom['filter-vendedor'].appendChild(new Option(`${v.nombre} (${v.numeros.length})`, v.nombre));
 
-      const waOpt = new Option(`Bloque · ${v.nombre} (${v.libres} disp.)`, `vendor:${v.nombre}`);
+      const waOpt = new Option(`Lote · ${v.nombre} (${v.libres} disp.)`, `vendor:${v.nombre}`);
       waOpt.dataset.vendorOpt = 'true';
       dom['wa-block-filter'].appendChild(waOpt);
     }
@@ -1017,8 +1047,153 @@
       dom['wa-block-filter'].value = 'all';
     }
 
+    renderLotesTable(precio);
     renderSellersTable(visibleVendors, precio);
     updateBlockPreview();
+  }
+
+  function renderLotesTable(precio) {
+    const tbody = dom['lotes-tbody'];
+    if (!tbody) return;
+    tbody.textContent = '';
+
+    const isAdmin = state.actor.rol === Logic.ROLES.ADMIN;
+    const isSeller = state.actor.rol === Logic.ROLES.VENDEDOR;
+    if (!isAdmin && !isSeller) return;
+
+    const summary = Logic.computeLotStats(state.lotes, state.numbers, precio);
+    const visibleLots = isAdmin
+      ? summary.lotes
+      : summary.lotes.filter(
+          (l) => l.encargada_nombre && l.encargada_nombre.toLowerCase() === state.actor.nombre.toLowerCase()
+        );
+
+    const shownAssigned = isAdmin ? summary.asignados : visibleLots.length;
+    const shownReported = visibleLots.filter((l) => l.estado_pago === 'reportado').length;
+    const shownVerified = visibleLots.filter((l) => l.estado_pago === 'verificado').length;
+    const shownLiquidated = visibleLots.reduce((acc, l) => (l.estado_pago === 'verificado' ? acc + l.metaLote : acc), 0);
+    const denom = isAdmin ? 10 : Math.max(visibleLots.length, 1);
+
+    dom['lotes-stat-asignados'].textContent = `${shownAssigned} / ${isAdmin ? 10 : denom}`;
+    dom['lotes-stat-reportados'].textContent = `${shownReported} / ${denom}`;
+    dom['lotes-stat-verificados'].textContent = `${shownVerified} / ${denom}`;
+    dom['lotes-stat-liquidado'].textContent = `${formatMoney(shownLiquidated)} / ${formatMoney((isAdmin ? 10 : denom) * 100 * precio)}`;
+
+    if (visibleLots.length === 0) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 6;
+      td.textContent = 'Todavía no tienes un lote de 100 números asignado por la Organizadora Principal.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    const labelByState = {
+      pendiente: 'Pendiente',
+      reportado: '★ Reportado',
+      verificado: '✓ Verificado',
+    };
+
+    for (const lot of visibleLots) {
+      const tr = document.createElement('tr');
+
+      const th = document.createElement('th');
+      th.scope = 'row';
+      const titleSpan = document.createElement('span');
+      titleSpan.textContent = `Lote ${lot.lote + 1}`;
+      const rangeSpan = document.createElement('span');
+      rangeSpan.className = 'seller-sub';
+      rangeSpan.textContent = lot.rango;
+      th.append(titleSpan, rangeSpan);
+
+      const tdEnc = document.createElement('td');
+      const encName = document.createElement('span');
+      encName.textContent = lot.encargada_nombre || 'Sin asignar';
+      tdEnc.appendChild(encName);
+      if (lot.encargada_telefono) {
+        const encTel = document.createElement('span');
+        encTel.className = 'seller-sub';
+        encTel.textContent = lot.encargada_telefono;
+        tdEnc.appendChild(encTel);
+      }
+
+      const tdBol = document.createElement('td');
+      tdBol.textContent = `${lot.pagados}/100 pag. · ${lot.apartados} apt. · ${lot.libres} lib.`;
+
+      const tdRec = document.createElement('td');
+      tdRec.className = 'money-deliver';
+      tdRec.textContent = `${formatMoney(lot.recaudado)} / ${formatMoney(lot.metaLote)}`;
+
+      const tdPago = document.createElement('td');
+      const badge = document.createElement('span');
+      badge.className = `lote-badge lote-badge--${lot.estado_pago}`;
+      badge.textContent = labelByState[lot.estado_pago] || 'Pendiente';
+      tdPago.appendChild(badge);
+      if (lot.referencia_pago_movil) {
+        const refSub = document.createElement('span');
+        refSub.className = 'seller-sub';
+        refSub.textContent = lot.monto_reportado
+          ? `${lot.referencia_pago_movil} · ${lot.monto_reportado}`
+          : lot.referencia_pago_movil;
+        tdPago.appendChild(refSub);
+      }
+
+      const tdAcc = document.createElement('td');
+      const actions = document.createElement('div');
+      actions.className = 'seller-actions';
+
+      const btnVerGrid = document.createElement('button');
+      btnVerGrid.type = 'button';
+      btnVerGrid.className = 'btn btn-soft btn-sm';
+      btnVerGrid.textContent = 'Ver tablero';
+      btnVerGrid.addEventListener('click', () => {
+        state.filters.centena = String(lot.lote);
+        state.filters.vendedor = '__ALL__';
+        state.filters.estado = 'todos';
+        state.filters.search = '';
+        dom['search-input'].value = '';
+        dom['btn-clear-search'].hidden = true;
+        dom['filter-vendedor'].value = '__ALL__';
+        syncFilterPills();
+        switchTab('grid');
+        applyFilters();
+        dom['grid-container'].scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      actions.appendChild(btnVerGrid);
+
+      if (isAdmin) {
+        const btnAsig = document.createElement('button');
+        btnAsig.type = 'button';
+        btnAsig.className = 'btn btn-outline-dark btn-sm';
+        btnAsig.textContent = lot.encargada_nombre ? 'Reasignar' : 'Asignar';
+        btnAsig.addEventListener('click', () => openLoteAsignarModal(lot));
+
+        const btnPago = document.createElement('button');
+        btnPago.type = 'button';
+        btnPago.className = 'btn btn-pine btn-sm';
+        btnPago.textContent =
+          lot.estado_pago === 'verificado'
+            ? 'Ver pago'
+            : lot.estado_pago === 'reportado'
+              ? 'Verificar ✓'
+              : 'Registrar pago';
+        btnPago.addEventListener('click', () => openLotePagoModal(lot));
+
+        actions.append(btnAsig, btnPago);
+      } else if (Logic.canReportLotPayment(lot, state.actor).allowed) {
+        const btnRep = document.createElement('button');
+        btnRep.type = 'button';
+        btnRep.className = 'btn btn-pine btn-sm';
+        btnRep.textContent = lot.estado_pago === 'reportado' ? 'Editar reporte' : 'Reportar Pago Móvil';
+        btnRep.addEventListener('click', () => openLotePagoModal(lot));
+        actions.appendChild(btnRep);
+      }
+
+      tdAcc.appendChild(actions);
+      tr.append(th, tdEnc, tdBol, tdRec, tdPago, tdAcc);
+      tbody.appendChild(tr);
+    }
   }
 
   function renderSellersTable(vendors, precio) {
@@ -1191,9 +1366,12 @@
 
   function formatLogDetail(log) {
     const parts = [];
-    if (log.vendedor_nuevo) parts.push(`Vendedor: ${log.vendedor_nuevo}`);
+    if (log.vendedor_nuevo) parts.push(`Encargada: ${log.vendedor_nuevo}`);
+    if (log.detalle?.rango) parts.push(`Rango: ${log.detalle.rango}`);
     if (log.detalle?.comprador) parts.push(`Comprador: ${log.detalle.comprador}`);
+    if (log.detalle?.cedula_mask) parts.push(`Cédula: ${log.detalle.cedula_mask}`);
     if (log.detalle?.telefono_mask) parts.push(`Tel: ${log.detalle.telefono_mask}`);
+    if (log.detalle?.monto) parts.push(`Monto: ${log.detalle.monto}`);
     if (log.detalle?.referencia) parts.push(`Ref: ${log.detalle.referencia}`);
     return parts.length ? parts.join(' · ') : '—';
   }
@@ -1389,6 +1567,7 @@
       if (!res.ok) {
         state.serviceOk = false;
         state.actor = { rol: Logic.ROLES.PUBLIC, nombre: 'Público', email: null, user_id: null };
+        state.lotes.clear();
         state.logs = [];
         state.invites = [];
         dom['service-banner-msg'].textContent = res.data?.error || 'El servicio no está disponible en este momento.';
@@ -1407,6 +1586,14 @@
       state.logs = Array.isArray(res.data.logs) ? res.data.logs : [];
       state.invites = Array.isArray(res.data.invites) ? res.data.invites : [];
 
+      state.lotes.clear();
+      for (const lot of res.data.lotes || []) {
+        const idx = Number(lot?.lote);
+        if (Number.isInteger(idx) && idx >= 0 && idx <= 9) {
+          state.lotes.set(idx, lot);
+        }
+      }
+
       state.numbers.clear();
       for (const key of ORDERED_KEYS) {
         state.numbers.set(key, createEmptyRecord(key));
@@ -1423,6 +1610,7 @@
     } catch {
       state.serviceOk = false;
       state.actor = { rol: Logic.ROLES.PUBLIC, nombre: 'Público', email: null, user_id: null };
+      state.lotes.clear();
       dom['service-banner-msg'].textContent = 'No se pudo contactar al servidor seguro.';
       dom['service-banner'].hidden = false;
       setConnectionStatus('error', 'Sin conexión');
@@ -1461,8 +1649,8 @@
     dom['auth-nombre'].required = isSignup;
     dom['btn-submit-auth'].textContent = isSignup
       ? state.hayAdmin
-        ? 'Activar cuenta de vendedor'
-        : 'Crear cuenta Admin inicial'
+        ? 'Activar cuenta de lote'
+        : 'Crear Admin Principal'
       : 'Entrar';
   }
 
@@ -1524,7 +1712,7 @@
     const perm = Logic.canEditNumber(row, state.actor);
     if (!perm.allowed) {
       if (IS_STATIC_SHOWCASE) {
-        showToast(`Número ${numero} · Vista pública en vivo · Pulsa "Acceso Admin / Vendedor" para gestionar boletos.`, 'info');
+        showToast(`Número ${numero} · Vista pública en vivo · Pulsa "Acceso Admin" para gestionar boletos.`, 'info');
         return;
       }
       showToast(perm.reason, 'warning');
@@ -1551,6 +1739,7 @@
     dom['edit-vendedor'].readOnly = isSeller;
     dom['edit-vendedor-tel'].value = row.vendedor_telefono;
     dom['edit-comprador-nombre'].value = row.comprador_nombre;
+    dom['edit-comprador-cedula'].value = row.comprador_cedula;
     dom['edit-comprador-tel'].value = row.comprador_telefono;
     dom['edit-referencia'].value = row.referencia_pago;
     dom['edit-updated-at'].textContent = `Última actualización: ${formatDateTime(row.updated_at)}`;
@@ -1617,6 +1806,7 @@
       vendedor: dom['edit-vendedor'].value,
       vendedor_telefono: dom['edit-vendedor-tel'].value,
       comprador_nombre: dom['edit-comprador-nombre'].value,
+      comprador_cedula: dom['edit-comprador-cedula'].value,
       comprador_telefono: dom['edit-comprador-tel'].value,
       referencia_pago: dom['edit-referencia'].value,
       expectedEstado: snapshot.estado,
@@ -1676,9 +1866,199 @@
     state.editingSnapshot = { ...freshRow };
     const alertBox = dom['numero-conflict-alert'];
     const who = freshRow.comprador_nombre ? ` para ${freshRow.comprador_nombre}` : '';
-    const by = freshRow.vendedor ? ` (Vendedor: ${freshRow.vendedor})` : '';
+    const by = freshRow.vendedor ? ` (Encargada: ${freshRow.vendedor})` : '';
     alertBox.textContent = `¡Número ya tomado en simultáneo! El #${freshRow.numero} cambió a "${freshRow.estado.toUpperCase()}"${who}${by}. No se sobrescribió la venta previa.`;
     alertBox.hidden = false;
+  }
+
+  /* ========================================================================
+     MODALES DE LOTES (ASIGNAR 100 NÚMEROS + 1 PAGO MÓVIL POR LOTE)
+     ======================================================================== */
+  function openLoteAsignarModal(lot) {
+    if (!Logic.canAssignBlocks(state.actor)) {
+      showToast('Solo la Organizadora Principal puede asignar lotes.', 'warning');
+      return;
+    }
+
+    state.editingLote = lot.lote;
+    dom['modal-lote-asignar-badge'].textContent = `Lote ${lot.lote + 1} (${lot.rango})`;
+    dom['lote-asignar-nombre'].value = lot.encargada_nombre || '';
+    dom['lote-asignar-tel'].value = lot.encargada_telefono || '';
+    dom['lote-asignar-email'].value = '';
+    dom['lote-asignar-solo-libres'].checked = true;
+    dom['lote-asignar-error-box'].hidden = true;
+    dom['lote-asignar-error-box'].textContent = '';
+    dom['btn-lote-liberar'].hidden = !lot.encargada_nombre;
+    dom['modal-lote-asignar'].showModal();
+  }
+
+  async function submitLoteAsignar(accion) {
+    if (!Logic.canAssignBlocks(state.actor)) return;
+    const lote = state.editingLote;
+    if (!Number.isInteger(lote) || lote < 0 || lote > 9) return;
+
+    if (accion === 'asignar' && !dom['form-lote-asignar'].reportValidity()) return;
+
+    dom['lote-asignar-error-box'].hidden = true;
+    dom['btn-submit-lote-asignar'].disabled = true;
+    dom['btn-lote-liberar'].disabled = true;
+
+    try {
+      const res = await apiFetch(`/api/lotes/${lote}/asignar`, {
+        method: 'POST',
+        body: {
+          accion,
+          encargada_nombre: dom['lote-asignar-nombre'].value.trim(),
+          encargada_telefono: dom['lote-asignar-tel'].value.trim(),
+          encargada_email: dom['lote-asignar-email'].value.trim().toLowerCase(),
+          soloLibres: dom['lote-asignar-solo-libres'].checked,
+        },
+      });
+
+      if (!res.ok) {
+        dom['lote-asignar-error-box'].textContent = res.data?.error || 'No se pudo asignar el lote.';
+        dom['lote-asignar-error-box'].hidden = false;
+        return;
+      }
+
+      if (res.data?.lot) {
+        state.lotes.set(lote, res.data.lot);
+      }
+      for (const r of res.data?.updated || []) {
+        const norm = normalizeRecord(r);
+        state.numbers.set(norm.numero, norm);
+        updateTileDOM(norm.numero);
+      }
+
+      refreshStatsAndSellers();
+      applyFilters();
+      dom['modal-lote-asignar'].close('saved');
+      const countUpd = res.data?.updated?.length || 0;
+      const inviteMsg = res.data?.invited ? ' · Correo autorizado para acceso.' : '';
+      showToast(
+        accion === 'liberar'
+          ? `Lote ${lote + 1} liberado (${countUpd} números sin encargada).`
+          : `Lote ${lote + 1} asignado (${countUpd} números actualizados)${inviteMsg}`,
+        'success'
+      );
+      syncBootstrap({ quiet: true });
+    } catch {
+      dom['lote-asignar-error-box'].textContent = 'Error de red al guardar el lote.';
+      dom['lote-asignar-error-box'].hidden = false;
+    } finally {
+      dom['btn-submit-lote-asignar'].disabled = false;
+      dom['btn-lote-liberar'].disabled = false;
+    }
+  }
+
+  function getSelectedLotePagoEstado() {
+    const checked = dom['form-lote-pago'].querySelector('input[name="lote-estado-pago"]:checked');
+    return checked ? checked.value : 'pendiente';
+  }
+
+  function syncLotePagoConstraints() {
+    const estadoPago = getSelectedLotePagoEstado();
+    const needsRef = estadoPago === 'reportado' || estadoPago === 'verificado';
+    dom['lote-pago-ref'].required = needsRef;
+    if (!needsRef) {
+      dom['lote-pago-ref'].setAttribute('aria-invalid', 'false');
+      dom['lote-pago-ref'].classList.remove('user-invalid-fallback');
+    }
+  }
+
+  function openLotePagoModal(lot) {
+    const perm = Logic.canReportLotPayment(lot, state.actor);
+    const isAdmin = Logic.canVerifyLotPayment(state.actor);
+    if (!perm.allowed && !isAdmin) {
+      showToast(perm.reason, 'warning');
+      return;
+    }
+
+    state.editingLote = lot.lote;
+    dom['modal-lote-pago-badge'].textContent = `Lote ${lot.lote + 1} · ${lot.rango}`;
+    dom['lote-pago-resumen'].textContent =
+      `Encargada: ${lot.encargada_nombre || 'Sin asignar'} · Pagados: ${lot.pagados}/100 · Recaudado: ${formatMoney(lot.recaudado)} / ${formatMoney(lot.metaLote)}`;
+    dom['lote-pago-error-box'].hidden = true;
+    dom['lote-pago-error-box'].textContent = '';
+
+    const defaultState = !isAdmin && lot.estado_pago === 'pendiente' ? 'reportado' : lot.estado_pago;
+    const isVerifiedLocked = !isAdmin && lot.estado_pago === 'verificado';
+
+    dom['form-lote-pago'].querySelectorAll('input[name="lote-estado-pago"]').forEach((r) => {
+      r.checked = r.value === defaultState;
+      r.disabled = isVerifiedLocked || (!isAdmin && r.value === 'verificado');
+    });
+
+    dom['lote-pago-ref'].value = lot.referencia_pago_movil || '';
+    dom['lote-pago-monto'].value = lot.monto_reportado || '';
+    dom['lote-pago-notas'].value = lot.notas || '';
+    dom['lote-pago-ref'].readOnly = isVerifiedLocked;
+    dom['lote-pago-monto'].readOnly = isVerifiedLocked;
+    dom['lote-pago-notas'].readOnly = isVerifiedLocked;
+    dom['btn-submit-lote-pago'].disabled = isVerifiedLocked;
+
+    const metaParts = [];
+    if (lot.reportado_at) metaParts.push(`Reportado: ${formatDateTime(lot.reportado_at)}`);
+    if (lot.verificado_at) metaParts.push(`Verificado por ${lot.verificado_por || 'Admin'}: ${formatDateTime(lot.verificado_at)}`);
+    dom['lote-pago-meta'].textContent = metaParts.length ? metaParts.join(' · ') : 'Pendiente de liquidación del Pago Móvil único.';
+
+    syncLotePagoConstraints();
+    dom['modal-lote-pago'].showModal();
+  }
+
+  async function saveLotePago(e) {
+    e.preventDefault();
+    syncLotePagoConstraints();
+    if (!dom['form-lote-pago'].reportValidity()) return;
+
+    const lote = state.editingLote;
+    if (!Number.isInteger(lote) || lote < 0 || lote > 9) return;
+
+    const summary = Logic.computeLotStats(state.lotes, state.numbers, state.config.precioTicket);
+    const currentLot = summary.lotes[lote];
+    const input = {
+      estado_pago: getSelectedLotePagoEstado(),
+      referencia_pago_movil: dom['lote-pago-ref'].value,
+      monto_reportado: dom['lote-pago-monto'].value,
+      notas: dom['lote-pago-notas'].value,
+    };
+
+    const validation = Logic.validateLotPaymentUpdate(input, currentLot, state.actor);
+    if (!validation.ok) {
+      dom['lote-pago-error-box'].textContent = validation.errors.join(' ');
+      dom['lote-pago-error-box'].hidden = false;
+      return;
+    }
+
+    dom['lote-pago-error-box'].hidden = true;
+    dom['btn-submit-lote-pago'].disabled = true;
+
+    try {
+      const res = await apiFetch(`/api/lotes/${lote}/pago`, {
+        method: 'PATCH',
+        body: input,
+      });
+
+      if (!res.ok) {
+        dom['lote-pago-error-box'].textContent = res.data?.error || 'No se pudo guardar el Pago Móvil.';
+        dom['lote-pago-error-box'].hidden = false;
+        return;
+      }
+
+      if (res.data?.lot) {
+        state.lotes.set(lote, res.data.lot);
+      }
+
+      refreshStatsAndSellers();
+      dom['modal-lote-pago'].close('saved');
+      showToast(`Liquidación de Lote ${lote + 1} guardada (${res.data?.lot?.estado_pago || input.estado_pago}).`, 'success');
+      syncBootstrap({ quiet: true });
+    } catch {
+      dom['lote-pago-error-box'].textContent = 'Error de red al guardar el Pago Móvil del lote.';
+      dom['lote-pago-error-box'].hidden = false;
+    } finally {
+      dom['btn-submit-lote-pago'].disabled = false;
+    }
   }
 
   /* ========================================================================
@@ -2130,6 +2510,7 @@
       const radioLibre = dom['form-numero'].querySelector('input[name="edit-estado"][value="libre"]');
       if (radioLibre) radioLibre.checked = true;
       dom['edit-comprador-nombre'].value = '';
+      dom['edit-comprador-cedula'].value = '';
       dom['edit-comprador-tel'].value = '';
       dom['edit-referencia'].value = '';
       syncModalEstadoConstraints();
@@ -2137,10 +2518,22 @@
       dom['form-numero'].requestSubmit();
     });
 
+    document.querySelectorAll('.ref-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const preset = chip.dataset.refPreset || '';
+        dom['edit-referencia'].value = preset;
+        const radioPagado = dom['form-numero'].querySelector('input[name="edit-estado"][value="pagado"]');
+        if (radioPagado && !radioPagado.disabled) radioPagado.checked = true;
+        syncModalEstadoConstraints();
+        dom['edit-referencia'].focus();
+      });
+    });
+
     dom['btn-copy-ticket'].addEventListener('click', () => {
       const num = state.editingNumero;
       const est = getSelectedModalEstado().toUpperCase();
       const comprador = dom['edit-comprador-nombre'].value.trim() || 'Por asignar';
+      const cedula = dom['edit-comprador-cedula'].value.trim();
       const vendedor = dom['edit-vendedor'].value.trim() || 'Organización';
       const ref = dom['edit-referencia'].value.trim();
       const text = [
@@ -2148,7 +2541,8 @@
         `🎟️ *Número:* ${num}`,
         `📌 *Estado:* ${est}`,
         `👤 *Comprador:* ${comprador}`,
-        `🤝 *Vendedor:* ${vendedor}`,
+        cedula ? `🪪 *Cédula:* ${cedula}` : null,
+        `🤝 *Encargada:* ${vendedor}`,
         ref ? `💳 *Referencia:* ${ref}` : null,
         `💵 *Valor:* ${formatMoney(state.config.precioTicket)} USD`,
       ]
@@ -2156,6 +2550,17 @@
         .join('\n');
       copyText(text).then(() => showToast(`Comprobante del #${num} copiado.`, 'success'));
     });
+
+    dom['form-lote-asignar'].addEventListener('submit', (e) => {
+      e.preventDefault();
+      submitLoteAsignar('asignar');
+    });
+    dom['btn-lote-liberar'].addEventListener('click', () => submitLoteAsignar('liberar'));
+
+    dom['form-lote-pago'].querySelectorAll('input[name="lote-estado-pago"]').forEach((r) => {
+      r.addEventListener('change', syncLotePagoConstraints);
+    });
+    dom['form-lote-pago'].addEventListener('submit', saveLotePago);
 
     const syncBlockMode = () => {
       const isRange = dom['mode-range'].checked;
