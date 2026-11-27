@@ -28,6 +28,16 @@
     ],
   };
 
+  const AUTH_ERROR_MESSAGES = {
+    no_autorizado: 'Tu cuenta Google no está autorizada en este dominio. Solicita a la Administradora Principal que agregue tu correo.',
+    cuenta_inactiva: 'Tu cuenta fue desactivada por la Administradora Principal.',
+    google_no_configurado: 'El acceso con Google aún está pendiente de activar sus credenciales OAuth en el servidor.',
+    google_cancelado: 'Acceso con Google cancelado o expirado. Inténtalo de nuevo.',
+    google_error: 'No se pudo completar el inicio de sesión con Google.',
+    limite_intentos: 'Demasiados intentos seguidos. Espera unos minutos antes de reintentar.',
+    bd_pendiente: 'Base de datos pendiente de actualización por el administrador.',
+  };
+
   const ORDERED_KEYS = Array.from({ length: 1000 }, (_, i) => String(i).padStart(3, '0'));
 
   const state = {
@@ -39,6 +49,7 @@
     logs: [],
     invites: [],
     serviceOk: false,
+    googleEnabled: false,
     actor: {
       rol: Logic.ROLES.PUBLIC,
       nombre: 'Público',
@@ -143,6 +154,9 @@
       'invite-nombre',
       'invite-rol',
       'btn-submit-invite',
+      'domain-stat-activas',
+      'domain-stat-pendientes',
+      'domain-stat-suspendidas',
       'invites-list',
       'logs-search',
       'logs-action-filter',
@@ -208,6 +222,9 @@
       'auth-session-box',
       'auth-session-summary',
       'btn-logout',
+      'auth-google-box',
+      'btn-google-login',
+      'auth-google-hint',
       'form-auth',
       'auth-mode-login',
       'auth-mode-signup',
@@ -1466,10 +1483,24 @@
 
     if (state.actor.rol !== Logic.ROLES.ADMIN) return;
 
+    let activas = 0;
+    let pendientes = 0;
+    let suspendidas = 0;
+
+    for (const inv of state.invites) {
+      if (inv.tipo === 'invitacion') pendientes += 1;
+      else if (inv.activo === false) suspendidas += 1;
+      else activas += 1;
+    }
+
+    if (dom['domain-stat-activas']) dom['domain-stat-activas'].textContent = String(activas);
+    if (dom['domain-stat-pendientes']) dom['domain-stat-pendientes'].textContent = String(pendientes);
+    if (dom['domain-stat-suspendidas']) dom['domain-stat-suspendidas'].textContent = String(suspendidas);
+
     if (!state.invites.length) {
       const li = document.createElement('li');
       li.className = 'invite-item';
-      li.textContent = 'Sin invitaciones pendientes.';
+      li.textContent = 'Sin cuentas ni invitaciones registradas en este dominio.';
       list.appendChild(li);
       return;
     }
@@ -1481,16 +1512,81 @@
       const meta = document.createElement('div');
       meta.className = 'invite-item__meta';
 
+      const mainRow = document.createElement('div');
+      mainRow.className = 'invite-item__main';
+
       const strong = document.createElement('strong');
       strong.textContent = inv.nombre;
       const emailSpan = document.createElement('span');
+      emailSpan.className = 'invite-item__email';
       emailSpan.textContent = inv.email;
+      mainRow.append(strong, emailSpan);
+
+      const badgesRow = document.createElement('div');
+      badgesRow.className = 'invite-item__badges';
+
+      const providerBadge = document.createElement('span');
+      if (inv.tipo === 'invitacion') {
+        providerBadge.className = 'provider-badge provider-badge--email';
+        providerBadge.textContent = 'Pre-autorizada';
+      } else if (inv.auth_provider === 'google') {
+        providerBadge.className = 'provider-badge provider-badge--google';
+        providerBadge.textContent = 'Google';
+      } else {
+        providerBadge.className = 'provider-badge provider-badge--email';
+        providerBadge.textContent = 'Correo';
+      }
+
       const roleSpan = document.createElement('span');
       roleSpan.className = 'log-badge log-badge--ASIGNACION_VENDEDOR';
-      roleSpan.textContent = `${inv.rol} · ${inv.tipo === 'usuario' ? 'Activo' : 'Invitado'}`;
+      roleSpan.textContent = inv.rol === Logic.ROLES.ADMIN ? 'Admin Principal' : 'Admin Lote';
 
-      meta.append(strong, emailSpan, roleSpan);
+      badgesRow.append(providerBadge, roleSpan);
+
+      const assignedLots = [];
+      const invNameLow = String(inv.nombre || '').trim().toLowerCase();
+      if (invNameLow) {
+        for (const lot of state.lotes.values()) {
+          if (lot?.encargada_nombre && String(lot.encargada_nombre).trim().toLowerCase() === invNameLow) {
+            assignedLots.push(`Lote ${lot.lote + 1}`);
+          }
+        }
+      }
+      if (assignedLots.length) {
+        const lotBadge = document.createElement('span');
+        lotBadge.className = 'log-badge log-badge--CAMBIO_ESTADO';
+        lotBadge.textContent = assignedLots.join(', ');
+        badgesRow.appendChild(lotBadge);
+      }
+
+      const statusBadge = document.createElement('span');
+      if (inv.tipo === 'invitacion') {
+        statusBadge.className = 'status-badge--pending';
+        statusBadge.textContent = 'Invitación pendiente';
+      } else if (inv.activo === false) {
+        statusBadge.className = 'status-badge--inactive';
+        statusBadge.textContent = 'Desactivada';
+      } else {
+        statusBadge.className = 'status-badge--active';
+        statusBadge.textContent = 'Activa';
+      }
+      badgesRow.appendChild(statusBadge);
+
+      meta.append(mainRow, badgesRow);
+
+      if (inv.tipo === 'usuario') {
+        const sub = document.createElement('span');
+        sub.className = 'invite-item__sub';
+        sub.textContent = inv.last_login_at
+          ? `Último acceso: ${formatDateTime(inv.last_login_at)}`
+          : 'Sin ingreso registrado aún';
+        meta.appendChild(sub);
+      }
+
       li.appendChild(meta);
+
+      const actions = document.createElement('div');
+      actions.className = 'invite-item__actions';
 
       if (inv.tipo === 'invitacion') {
         const delBtn = document.createElement('button');
@@ -1498,10 +1594,51 @@
         delBtn.className = 'btn btn-danger-outline btn-sm';
         delBtn.textContent = 'Revocar';
         delBtn.addEventListener('click', () => revokeInvite(inv.email));
-        li.appendChild(delBtn);
+        actions.appendChild(delBtn);
+      } else if (inv.user_id && inv.user_id !== state.actor.user_id) {
+        const isCurrentlyActive = inv.activo !== false;
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = isCurrentlyActive ? 'btn btn-danger-outline btn-sm' : 'btn btn-pine btn-sm';
+        toggleBtn.textContent = isCurrentlyActive ? 'Desactivar' : 'Reactivar';
+        toggleBtn.addEventListener('click', () => toggleUserActive(inv.user_id, inv.nombre, !isCurrentlyActive, toggleBtn));
+        actions.appendChild(toggleBtn);
+      } else if (inv.user_id === state.actor.user_id) {
+        const selfNote = document.createElement('span');
+        selfNote.className = 'invite-item__sub';
+        selfNote.textContent = 'Tu cuenta actual';
+        actions.appendChild(selfNote);
+      }
+
+      if (actions.childNodes.length) {
+        li.appendChild(actions);
       }
 
       list.appendChild(li);
+    }
+  }
+
+  async function toggleUserActive(userId, nombre, nextActive, btn) {
+    if (!Logic.canAssignBlocks(state.actor)) return;
+    if (btn) btn.disabled = true;
+    try {
+      const res = await apiFetch(`/api/usuarios/${encodeURIComponent(userId)}`, {
+        method: 'PATCH',
+        body: { activo: nextActive },
+      });
+      if (!res.ok) {
+        showToast(res.data?.error || 'No se pudo actualizar la cuenta.', 'error');
+        return;
+      }
+      await syncBootstrap();
+      showToast(
+        nextActive ? `Acceso reactivado para ${nombre}.` : `Cuenta de ${nombre} desactivada.`,
+        nextActive ? 'success' : 'info'
+      );
+    } catch {
+      showToast('Error de red al actualizar la cuenta.', 'error');
+    } finally {
+      if (btn && document.contains(btn)) btn.disabled = false;
     }
   }
 
@@ -1566,6 +1703,7 @@
       const res = await apiFetch('/api/bootstrap');
       if (!res.ok) {
         state.serviceOk = false;
+        state.googleEnabled = false;
         state.actor = { rol: Logic.ROLES.PUBLIC, nombre: 'Público', email: null, user_id: null };
         state.lotes.clear();
         state.logs = [];
@@ -1580,6 +1718,7 @@
       }
 
       state.serviceOk = true;
+      state.googleEnabled = Boolean(res.data.googleEnabled);
       dom['service-banner'].hidden = true;
       state.actor = res.data.actor || { rol: Logic.ROLES.PUBLIC, nombre: 'Público', email: null, user_id: null };
       state.hayAdmin = Boolean(res.data.hayAdmin);
@@ -1609,6 +1748,7 @@
       applyRoleUI();
     } catch {
       state.serviceOk = false;
+      state.googleEnabled = false;
       state.actor = { rol: Logic.ROLES.PUBLIC, nombre: 'Público', email: null, user_id: null };
       state.lotes.clear();
       dom['service-banner-msg'].textContent = 'No se pudo contactar al servidor seguro.';
@@ -1624,7 +1764,7 @@
      ======================================================================== */
   function openAuthModal() {
     if (IS_STATIC_SHOWCASE) {
-      window.location.href = REMOTE_PORTAL_ORIGIN;
+      window.location.href = `${REMOTE_PORTAL_ORIGIN}/?open_auth=1`;
       return;
     }
 
@@ -1633,10 +1773,26 @@
 
     const isSignedIn = state.actor.rol !== Logic.ROLES.PUBLIC;
     dom['auth-session-box'].hidden = !isSignedIn;
+    if (dom['auth-google-box']) {
+      dom['auth-google-box'].hidden = isSignedIn;
+    }
     dom['form-auth'].hidden = isSignedIn;
 
     if (isSignedIn) {
       dom['auth-session-summary'].textContent = `Sesión activa: ${state.actor.nombre} (${state.actor.email}) · Rol ${state.actor.rol.toUpperCase()}`;
+    } else if (dom['btn-google-login'] && dom['auth-google-hint']) {
+      if (state.googleEnabled) {
+        dom['btn-google-login'].classList.remove('is-disabled');
+        dom['btn-google-login'].removeAttribute('aria-disabled');
+        dom['btn-google-login'].href = '/api/auth/google';
+        dom['auth-google-hint'].textContent = 'Solo ingresan cuentas previamente autorizadas en tu dominio.';
+      } else {
+        dom['btn-google-login'].classList.add('is-disabled');
+        dom['btn-google-login'].setAttribute('aria-disabled', 'true');
+        dom['btn-google-login'].href = '#google-pendiente';
+        dom['auth-google-hint'].textContent =
+          'Google OAuth pendiente de activar en la configuración del servidor. Usa correo y contraseña o configura Google Cloud.';
+      }
     }
 
     syncAuthModeFields();
@@ -1711,10 +1867,6 @@
 
     const perm = Logic.canEditNumber(row, state.actor);
     if (!perm.allowed) {
-      if (IS_STATIC_SHOWCASE) {
-        showToast(`Número ${numero} · Vista pública en vivo · Pulsa "Acceso Admin" para gestionar boletos.`, 'info');
-        return;
-      }
       showToast(perm.reason, 'warning');
       if (state.actor.rol === Logic.ROLES.PUBLIC) openAuthModal();
       return;
@@ -2409,6 +2561,17 @@
     dom['auth-mode-signup'].addEventListener('change', syncAuthModeFields);
     dom['form-auth'].addEventListener('submit', submitAuthForm);
 
+    if (dom['btn-google-login']) {
+      dom['btn-google-login'].addEventListener('click', (e) => {
+        if (!state.googleEnabled) {
+          e.preventDefault();
+          dom['auth-error-box'].textContent =
+            'El acceso con Google aún no está activado en el servidor. Ingresa con correo y contraseña o configura tu Google Client ID.';
+          dom['auth-error-box'].hidden = false;
+        }
+      });
+    }
+
     dom['btn-logout'].addEventListener('click', async () => {
       await apiFetch('/api/auth/logout', { method: 'POST' });
       dom['modal-auth'].close('logout');
@@ -2665,14 +2828,38 @@
     dom['btn-wa-exit'].addEventListener('click', () => setWhatsAppMode(false));
   }
 
+  function consumeAuthQueryParams() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const authError = params.get('auth_error') || '';
+      const openAuth = params.get('open_auth') === '1';
+      if (authError || openAuth) {
+        window.history.replaceState({}, '', window.location.pathname || '/');
+      }
+      return { authError, openAuth };
+    } catch {
+      return { authError: '', openAuth: false };
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    const queryAction = consumeAuthQueryParams();
     cacheDOM();
     setupModernPlatformFeatures();
     renderConfig();
     buildGridOnce();
     initSnowEffect();
     bindEvents();
-    syncBootstrap();
+    syncBootstrap().then(() => {
+      if (queryAction.authError) {
+        showToast(
+          AUTH_ERROR_MESSAGES[queryAction.authError] || 'No se pudo completar el acceso con Google.',
+          'error'
+        );
+      } else if (queryAction.openAuth && state.actor.rol === Logic.ROLES.PUBLIC) {
+        openAuthModal();
+      }
+    });
 
     setInterval(() => {
       if (!document.hidden && !document.querySelector('dialog[open]')) {

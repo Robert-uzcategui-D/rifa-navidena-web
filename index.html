@@ -444,20 +444,20 @@
 
           <section id="invite-admin-card" class="panel-card" aria-labelledby="invite-heading" data-admin-only>
             <div class="panel-card__header">
-              <h2 id="invite-heading">Permisos y Acceso de Vendedores</h2>
-              <p>Autoriza correos para que cada vendedor inicie sesión y gestione únicamente su propio bloque.</p>
+              <h2 id="invite-heading">Cuentas Bajo tu Dominio y Acceso Google</h2>
+              <p>Controla quiénes tienen acceso autorizado, con qué método ingresan (Google o correo) y desactiva cuentas al instante.</p>
             </div>
 
             <form id="form-invitar" class="form-stack" novalidate>
               <div class="field-row">
                 <div class="field">
                   <label for="invite-email">Correo electrónico</label>
-                  <span id="invite-email-hint" class="hint">El vendedor creará su contraseña con este correo.</span>
+                  <span id="invite-email-hint" class="hint">Usa su Gmail para acceso con Google o cualquier correo autorizado.</span>
                   <input
                     type="email"
                     id="invite-email"
                     required
-                    placeholder="vendedor@correo.com"
+                    placeholder="encargada@gmail.com"
                     autocomplete="email"
                     aria-describedby="invite-email-hint"
                     data-error="err-invite-email"
@@ -500,7 +500,12 @@
             </form>
 
             <div class="invites-list-wrap">
-              <h3 class="sub-heading">Cuentas e invitaciones activas</h3>
+              <div id="domain-summary-bar" class="domain-summary-bar" aria-label="Resumen de cuentas bajo tu dominio">
+                <span class="domain-chip domain-chip--active"><strong id="domain-stat-activas">0</strong> activas</span>
+                <span class="domain-chip domain-chip--pending"><strong id="domain-stat-pendientes">0</strong> invitaciones</span>
+                <span class="domain-chip domain-chip--inactive"><strong id="domain-stat-suspendidas">0</strong> desactivadas</span>
+              </div>
+              <h3 class="sub-heading">Cuentas e invitaciones bajo tu dominio</h3>
               <ul id="invites-list" class="invites-list"></ul>
             </div>
           </section>
@@ -858,6 +863,20 @@
           <button type="button" id="btn-logout" class="btn btn-danger-outline btn-sm">Cerrar sesión</button>
         </div>
 
+        <div id="auth-google-box" class="auth-google-box">
+          <a id="btn-google-login" class="btn btn-google" href="/api/auth/google">
+            <svg class="google-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+              <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+            </svg>
+            <span>Continuar con Google</span>
+          </a>
+          <p id="auth-google-hint" class="auth-google-hint">Solo ingresan cuentas previamente autorizadas en tu dominio.</p>
+          <div class="auth-divider" aria-hidden="true"><span>o con correo y contraseña</span></div>
+        </div>
+
         <form id="form-auth" class="form-stack" novalidate>
           <div class="segmented-control" role="radiogroup" aria-label="Acción de cuenta">
             <label class="segmented-option">
@@ -963,7 +982,7 @@
 
         <div class="field">
           <label for="lote-asignar-email">Correo para autorizar acceso inmediato (opcional)</label>
-          <span id="lote-asignar-email-hint" class="hint">Si lo indicas, podrá activar su cuenta directamente con ese correo.</span>
+          <span id="lote-asignar-email-hint" class="hint">Si pones su Gmail podrá entrar con Google al instante, o con correo autorizado.</span>
           <input
             type="email"
             id="lote-asignar-email"

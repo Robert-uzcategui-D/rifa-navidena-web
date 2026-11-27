@@ -1994,8 +1994,8 @@ body.role-vendedor [data-admin-only] {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.6rem;
-  padding: 0.65rem 0.85rem;
+  gap: 0.75rem;
+  padding: 0.78rem 0.9rem;
   border-radius: var(--radio-sm);
   background-color: var(--papel);
   border: 1px solid var(--borde-fuerte);
@@ -2004,9 +2004,200 @@ body.role-vendedor [data-admin-only] {
 
 .invite-item__meta {
   display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.invite-item__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.invite-item__email {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--tinta-suave);
+  word-break: break-all;
+}
+
+.invite-item__badges {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 0.35rem;
+}
+
+.invite-item__sub {
+  font-size: 0.75rem;
+  color: var(--tinta-suave);
+}
+
+.invite-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.domain-summary-bar {
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
+  margin-bottom: 0.8rem;
+}
+
+.domain-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: var(--radio-sm);
+  border: 1px solid var(--borde-fuerte);
+  background-color: var(--papel);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--tinta);
+  font-variant-numeric: tabular-nums;
+}
+
+.domain-chip--active {
+  background-color: var(--verde-papel);
+  border-color: var(--verde-borde);
+  color: var(--verde-pino);
+}
+
+.domain-chip--pending {
+  background-color: var(--oro-papel);
+  border-color: var(--oro);
+  color: var(--oro-texto);
+}
+
+.domain-chip--inactive {
+  background-color: var(--rojo-papel);
+  border-color: var(--rojo-navidad);
+  color: var(--rojo-profundo);
+}
+
+.provider-badge,
+.status-badge--active,
+.status-badge--inactive,
+.status-badge--pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.16rem 0.48rem;
+  border-radius: var(--radio-sm);
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.provider-badge--google {
+  background-color: #eef4ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+}
+
+.provider-badge--email {
+  background-color: var(--banda);
+  border: 1px solid var(--borde-fuerte);
+  color: var(--tinta);
+}
+
+.status-badge--active {
+  background-color: var(--verde-papel);
+  border: 1px solid var(--verde-borde);
+  color: var(--verde-pino);
+}
+
+.status-badge--pending {
+  background-color: var(--oro-papel);
+  border: 1px solid var(--oro);
+  color: var(--oro-texto);
+}
+
+.status-badge--inactive {
+  background-color: var(--rojo-papel);
+  border: 1px solid var(--rojo-navidad);
+  color: var(--rojo-profundo);
+}
+
+.auth-google-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.btn-google {
+  width: 100%;
+  min-block-size: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 0.55rem 1rem;
+  border-radius: var(--radio-sm);
+  border: 1.5px solid var(--borde-fuerte);
+  background-color: #ffffff;
+  color: #1f2937;
+  font-weight: 700;
+  font-size: 0.94rem;
+  text-decoration: none;
+  box-shadow: 0 2px 6px rgba(17, 24, 39, 0.08);
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+
+.btn-google:hover {
+  background-color: #f9fafb;
+  border-color: var(--oro);
+  transform: translateY(-1px);
+}
+
+.btn-google.is-disabled {
+  background-color: var(--banda);
+  color: var(--tinta-suave);
+  opacity: 0.78;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.google-icon-svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+
+.auth-google-hint {
+  margin: 0;
+  font-size: 0.77rem;
+  color: var(--tinta-suave);
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 0.2rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background-color: var(--borde-fuerte);
 }
 
 .logs-header-row {
@@ -2511,6 +2702,9 @@ body.role-vendedor [data-admin-only] {
   }
 
   .btn,
+  .btn-google,
+  .domain-chip,
+  .provider-badge,
   .filter-pill,
   .centena-pill,
   .num-tile,
