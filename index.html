@@ -53,6 +53,7 @@
             Asignar Bloque
           </button>
           <button type="button" id="btn-open-config" class="btn btn-outline-light" data-admin-only>Configurar</button>
+          <button type="button" id="btn-export-xlsx" class="btn btn-outline-light">Exportar Excel (.xlsx)</button>
           <button type="button" id="btn-toggle-snow" class="btn btn-outline-light">Pausar nieve</button>
         </div>
       </div>
@@ -230,9 +231,12 @@
       <section id="view-sellers" role="tabpanel" aria-labelledby="tab-sellers" hidden>
         <div class="sellers-layout">
           <section id="lotes-card" class="panel-card" aria-labelledby="lotes-heading">
-            <div class="panel-card__header">
-              <h2 id="lotes-heading">Control de 10 Lotes (100 Números c/u · 1 Pago Móvil por Lote)</h2>
-              <p>Cada administradora cobra sus 100 números y reporta un solo Pago Móvil por el lote completo para que la Organizadora Principal lo verifique.</p>
+            <div class="panel-card__header panel-card__header--row">
+              <div>
+                <h2 id="lotes-heading">Control de 10 Lotes (100 Números c/u · 1 Pago Móvil por Lote)</h2>
+                <p>Cada administradora cobra sus 100 números y reporta un solo Pago Móvil por el lote completo para que la Organizadora Principal lo verifique.</p>
+              </div>
+              <button type="button" id="btn-export-xlsx-lotes" class="btn btn-pine btn-sm">Descargar Excel (.xlsx)</button>
             </div>
 
             <div class="lotes-summary-bar" aria-label="Resumen de liquidación de los 10 lotes">
@@ -520,7 +524,10 @@
               <h2>Historial Inmutable y Auditoría</h2>
               <p>Cada cambio de estado, asignación de bloque o liberación queda registrado con fecha, actor y resumen sin exponer teléfonos completos.</p>
             </div>
-            <button type="button" id="btn-export-logs-csv" class="btn btn-soft btn-sm">Exportar CSV seguro</button>
+            <div class="logs-header-actions">
+              <button type="button" id="btn-export-xlsx-logs" class="btn btn-pine btn-sm">Exportar Excel (.xlsx)</button>
+              <button type="button" id="btn-export-logs-csv" class="btn btn-soft btn-sm">Exportar CSV seguro</button>
+            </div>
           </div>
 
           <div class="logs-toolbar">

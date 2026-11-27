@@ -473,6 +473,316 @@
     return str;
   }
 
+  function sanitizeExcelText(value) {
+    if (value === null || value === undefined) return '';
+    let str = String(value).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
+    if (/^[=+\-@\t\r]/.test(str) || /^[=+\-@]/.test(str.trimStart())) {
+      str = `'${str}`;
+    }
+    return str;
+  }
+
+  function escapeXml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+  }
+
+  function excelColName(indexZeroBased) {
+    let n = indexZeroBased + 1;
+    let name = '';
+    while (n > 0) {
+      const rem = (n - 1) % 26;
+      name = String.fromCharCode(65 + rem) + name;
+      n = Math.floor((n - 1) / 26);
+    }
+    return name;
+  }
+
+  function sanitizeSheetName(raw, usedNames) {
+    let base = String(raw || 'Hoja')
+      .replace(/[:\\/?*\[\]]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim() || 'Hoja';
+    if (base.length > 31) base = base.slice(0, 31).trim();
+    let candidate = base;
+    let suffix = 2;
+    while (usedNames.has(candidate.toLowerCase())) {
+      const tag = ` (${suffix})`;
+      candidate = `${base.slice(0, Math.max(1, 31 - tag.length))}${tag}`;
+      suffix += 1;
+    }
+    usedNames.add(candidate.toLowerCase());
+    return candidate;
+  }
+
+  const CRC32_TABLE = (() => {
+    const tbl = new Uint32Array(256);
+    for (let i = 0; i < 256; i += 1) {
+      let c = i;
+      for (let k = 0; k < 8; k += 1) {
+        c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      }
+      tbl[i] = c >>> 0;
+    }
+    return tbl;
+  })();
+
+  function crc32(bytes) {
+    let crc = 0xffffffff;
+    for (let i = 0; i < bytes.length; i += 1) {
+      crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  function createStoredZip(entries) {
+    const encoder = new TextEncoder();
+    const prepared = entries.map((entry) => {
+      const nameBytes = encoder.encode(entry.name);
+      const dataBytes = entry.data instanceof Uint8Array ? entry.data : encoder.encode(String(entry.data));
+      return {
+        nameBytes,
+        dataBytes,
+        crc: crc32(dataBytes),
+        offset: 0,
+      };
+    });
+
+    let localTotal = 0;
+    let cdTotal = 0;
+    for (const item of prepared) {
+      item.offset = localTotal;
+      localTotal += 30 + item.nameBytes.length + item.dataBytes.length;
+      cdTotal += 46 + item.nameBytes.length;
+    }
+
+    const totalSize = localTotal + cdTotal + 22;
+    const out = new Uint8Array(totalSize);
+    const view = new DataView(out.buffer);
+    let pos = 0;
+
+    for (const item of prepared) {
+      view.setUint32(pos, 0x04034b50, true);
+      view.setUint16(pos + 4, 20, true);
+      view.setUint16(pos + 6, 0x0800, true);
+      view.setUint16(pos + 8, 0, true);
+      view.setUint16(pos + 10, 0, true);
+      view.setUint16(pos + 12, 0x5421, true);
+      view.setUint32(pos + 14, item.crc, true);
+      view.setUint32(pos + 18, item.dataBytes.length, true);
+      view.setUint32(pos + 22, item.dataBytes.length, true);
+      view.setUint16(pos + 26, item.nameBytes.length, true);
+      view.setUint16(pos + 28, 0, true);
+      out.set(item.nameBytes, pos + 30);
+      out.set(item.dataBytes, pos + 30 + item.nameBytes.length);
+      pos += 30 + item.nameBytes.length + item.dataBytes.length;
+    }
+
+    const cdOffset = pos;
+    for (const item of prepared) {
+      view.setUint32(pos, 0x02014b50, true);
+      view.setUint16(pos + 4, 20, true);
+      view.setUint16(pos + 6, 20, true);
+      view.setUint16(pos + 8, 0x0800, true);
+      view.setUint16(pos + 10, 0, true);
+      view.setUint16(pos + 12, 0, true);
+      view.setUint16(pos + 14, 0x5421, true);
+      view.setUint32(pos + 16, item.crc, true);
+      view.setUint32(pos + 20, item.dataBytes.length, true);
+      view.setUint32(pos + 24, item.dataBytes.length, true);
+      view.setUint16(pos + 28, item.nameBytes.length, true);
+      view.setUint16(pos + 30, 0, true);
+      view.setUint16(pos + 32, 0, true);
+      view.setUint16(pos + 34, 0, true);
+      view.setUint16(pos + 36, 0, true);
+      view.setUint32(pos + 38, 0, true);
+      view.setUint32(pos + 42, item.offset, true);
+      out.set(item.nameBytes, pos + 46);
+      pos += 46 + item.nameBytes.length;
+    }
+
+    view.setUint32(pos, 0x06054b50, true);
+    view.setUint16(pos + 4, 0, true);
+    view.setUint16(pos + 6, 0, true);
+    view.setUint16(pos + 8, prepared.length, true);
+    view.setUint16(pos + 10, prepared.length, true);
+    view.setUint32(pos + 12, cdTotal, true);
+    view.setUint32(pos + 16, cdOffset, true);
+    view.setUint16(pos + 20, 0, true);
+
+    return out;
+  }
+
+  function buildWorksheetXml(sheet) {
+    const rows = Array.isArray(sheet?.rows) ? sheet.rows : [];
+    const maxCols = Math.max(
+      1,
+      rows.reduce((acc, r) => (Array.isArray(r) && r.length > acc ? r.length : acc), 0)
+    );
+    const colWidths = Array.from({ length: maxCols }, (_, cIdx) => {
+      const explicit = Number(sheet?.colWidths?.[cIdx]);
+      if (Number.isFinite(explicit) && explicit > 0) return explicit;
+      let maxLen = 10;
+      for (let rIdx = 0; rIdx < rows.length; rIdx += 1) {
+        const val = rows[rIdx]?.[cIdx];
+        if (val !== null && val !== undefined) {
+          const len = String(val).length;
+          if (len > maxLen) maxLen = len;
+        }
+      }
+      return Math.min(44, Math.max(10, maxLen + 4));
+    });
+
+    const colsXml = colWidths
+      .map((w, idx) => `<col min="${idx + 1}" max="${idx + 1}" width="${w}" customWidth="1"/>`)
+      .join('');
+
+    const rowsXml = [];
+    for (let rIdx = 0; rIdx < rows.length; rIdx += 1) {
+      const row = Array.isArray(rows[rIdx]) ? rows[rIdx] : [];
+      const rowNum = rIdx + 1;
+      const defaultStyle = rIdx === 0 ? 1 : (Number.isInteger(sheet?.rowStyles?.[rIdx]) ? sheet.rowStyles[rIdx] : 0);
+      const cellsXml = [];
+      for (let cIdx = 0; cIdx < row.length; cIdx += 1) {
+        const val = row[cIdx];
+        const cellRef = `${excelColName(cIdx)}${rowNum}`;
+        if (typeof val === 'number' && Number.isFinite(val)) {
+          cellsXml.push(`<c r="${cellRef}" s="${defaultStyle}"><v>${val}</v></c>`);
+        } else {
+          const safe = escapeXml(sanitizeExcelText(val));
+          cellsXml.push(`<c r="${cellRef}" t="inlineStr" s="${defaultStyle}"><is><t xml:space="preserve">${safe}</t></is></c>`);
+        }
+      }
+      rowsXml.push(`<row r="${rowNum}">${cellsXml.join('')}</row>`);
+    }
+
+    return [
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+      `<cols>${colsXml}</cols>`,
+      `<sheetData>${rowsXml.join('')}</sheetData>`,
+      '</worksheet>',
+    ].join('');
+  }
+
+  function buildStylesXml() {
+    return [
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+      '<fonts count="2">',
+      '<font><sz val="11"/><color rgb="FF1F2937"/><name val="Calibri"/></font>',
+      '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>',
+      '</fonts>',
+      '<fills count="5">',
+      '<fill><patternFill patternType="none"/></fill>',
+      '<fill><patternFill patternType="gray125"/></fill>',
+      '<fill><patternFill patternType="solid"><fgColor rgb="FF7C0F1E"/><bgColor indexed="64"/></patternFill></fill>',
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFECFDF3"/><bgColor indexed="64"/></patternFill></fill>',
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFFEF9C3"/><bgColor indexed="64"/></patternFill></fill>',
+      '</fills>',
+      '<borders count="2">',
+      '<border><left/><right/><top/><bottom/><diagonal/></border>',
+      '<border>',
+      '<left style="thin"><color rgb="FFD6C8AF"/></left>',
+      '<right style="thin"><color rgb="FFD6C8AF"/></right>',
+      '<top style="thin"><color rgb="FFD6C8AF"/></top>',
+      '<bottom style="thin"><color rgb="FFD6C8AF"/></bottom>',
+      '<diagonal/>',
+      '</border>',
+      '</borders>',
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>',
+      '<cellXfs count="5">',
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>',
+      '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>',
+      '<xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1"/>',
+      '<xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFill="1" applyBorder="1"/>',
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>',
+      '</cellXfs>',
+      '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>',
+      '<dxfs count="0"/>',
+      '<tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/>',
+      '</styleSheet>',
+    ].join('');
+  }
+
+  function buildXlsxBytes(sheets) {
+    const safeSheets = Array.isArray(sheets) && sheets.length ? sheets : [{ name: 'Rifa', rows: [['Sin datos']] }];
+    const usedNames = new Set();
+    const normalized = safeSheets.map((s, idx) => ({
+      name: sanitizeSheetName(s?.name || `Hoja ${idx + 1}`, usedNames),
+      rows: Array.isArray(s?.rows) ? s.rows : [],
+      colWidths: s?.colWidths,
+      rowStyles: s?.rowStyles,
+    }));
+
+    const overridesXml = normalized
+      .map(
+        (_, i) =>
+          `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`
+      )
+      .join('');
+
+    const contentTypesXml = [
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">',
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>',
+      '<Default Extension="xml" ContentType="application/xml"/>',
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>',
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>',
+      overridesXml,
+      '</Types>',
+    ].join('');
+
+    const rootRelsXml = [
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">',
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>',
+      '</Relationships>',
+    ].join('');
+
+    const sheetsXml = normalized
+      .map((s, i) => `<sheet name="${escapeXml(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`)
+      .join('');
+
+    const workbookXml = [
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">',
+      `<sheets>${sheetsXml}</sheets>`,
+      '</workbook>',
+    ].join('');
+
+    const workbookRelsXml = [
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">',
+      normalized
+        .map(
+          (_, i) =>
+            `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`
+        )
+        .join(''),
+      `<Relationship Id="rId${normalized.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`,
+      '</Relationships>',
+    ].join('');
+
+    const entries = [
+      { name: '[Content_Types].xml', data: contentTypesXml },
+      { name: '_rels/.rels', data: rootRelsXml },
+      { name: 'xl/workbook.xml', data: workbookXml },
+      { name: 'xl/_rels/workbook.xml.rels', data: workbookRelsXml },
+      { name: 'xl/styles.xml', data: buildStylesXml() },
+      ...normalized.map((sheet, i) => ({
+        name: `xl/worksheets/sheet${i + 1}.xml`,
+        data: buildWorksheetXml(sheet),
+      })),
+    ];
+
+    return createStoredZip(entries);
+  }
+
   return Object.freeze({
     ROLES,
     ESTADOS,
@@ -494,5 +804,7 @@
     computeLotStats,
     maskPhone,
     sanitizeCsvCell,
+    sanitizeExcelText,
+    buildXlsxBytes,
   });
 });

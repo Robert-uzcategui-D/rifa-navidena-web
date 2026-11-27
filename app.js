@@ -102,6 +102,9 @@
       'btn-whatsapp-mode',
       'btn-open-block',
       'btn-open-config',
+      'btn-export-xlsx',
+      'btn-export-xlsx-lotes',
+      'btn-export-xlsx-logs',
       'btn-toggle-snow',
       'wa-restore-hint',
       'wa-summary-strip',
@@ -1476,6 +1479,229 @@
     showToast(`Exportados ${items.length} logs en CSV seguro.`, 'success');
   }
 
+  function exportRifaXlsx() {
+    if (!state.serviceOk && state.numbers.size === 0) {
+      showToast('Espera un momento a que carguen los datos del talonario.', 'warning');
+      return;
+    }
+
+    const precio = Number(state.config.precioTicket) || 5;
+    const moneda = state.config.moneda || '$';
+    const isStaff = state.actor.rol === Logic.ROLES.ADMIN || state.actor.rol === Logic.ROLES.VENDEDOR;
+    const isAdmin = state.actor.rol === Logic.ROLES.ADMIN;
+
+    // Hoja 1: Talonario completo 000–999
+    const numHeaders = isStaff
+      ? [
+          'Número',
+          'Lote',
+          'Estado',
+          `Valor (${moneda})`,
+          'Administradora',
+          'Tel. Administradora',
+          'Comprador',
+          'Cédula',
+          'Tel. Comprador',
+          'Referencia / Cobro',
+          'Actualizado',
+        ]
+      : ['Número', 'Lote', 'Estado', `Valor (${moneda})`];
+
+    const numRows = [numHeaders];
+    const numRowStyles = [1];
+
+    for (const num of ORDERED_KEYS) {
+      const row = state.numbers.get(num) || createEmptyRecord(num);
+      const loteLabel = `Lote ${Math.floor(Number(num) / 100) + 1}`;
+      const estilo = row.estado === 'pagado' ? 2 : row.estado === 'apartado' ? 3 : 0;
+      numRowStyles.push(estilo);
+
+      if (!isStaff) {
+        numRows.push([num, loteLabel, row.estado, precio]);
+      } else {
+        const visible = canSeePrivateDetails(row);
+        numRows.push([
+          num,
+          loteLabel,
+          row.estado,
+          precio,
+          visible ? row.vendedor || '' : row.vendedor ? '(Otro lote)' : '',
+          visible ? row.vendedor_telefono || '' : '',
+          visible ? row.comprador_nombre || '' : '',
+          visible ? row.comprador_cedula || '' : '',
+          visible ? row.comprador_telefono || '' : '',
+          visible ? row.referencia_pago || '' : '',
+          visible && row.updated_at ? formatDateTime(row.updated_at) : '',
+        ]);
+      }
+    }
+
+    const sheets = [
+      {
+        name: 'Talonario 000-999',
+        rows: numRows,
+        rowStyles: numRowStyles,
+      },
+    ];
+
+    if (isStaff) {
+      // Hoja 2: Control de 10 Lotes y 1 Pago Móvil
+      const lotSummary = Logic.computeLotStats(state.lotes, state.numbers, precio);
+      const visibleLots = isAdmin
+        ? lotSummary.lotes
+        : lotSummary.lotes.filter(
+            (l) => l.encargada_nombre && l.encargada_nombre.toLowerCase() === state.actor.nombre.toLowerCase()
+          );
+
+      const lotRows = [
+        [
+          'Lote',
+          'Rango',
+          'Administradora',
+          'Teléfono',
+          'Asignados',
+          'Libres',
+          'Apartados',
+          'Pagados',
+          `Por Cobrar (${moneda})`,
+          `Recaudado (${moneda})`,
+          `Meta Lote (${moneda})`,
+          'Estado Pago Móvil',
+          'Referencia Pago Móvil',
+          'Monto Reportado',
+          'Verificado Por',
+          'Notas',
+        ],
+      ];
+      const lotStyles = [1];
+
+      for (const lot of visibleLots) {
+        lotStyles.push(lot.estado_pago === 'verificado' ? 2 : lot.estado_pago === 'reportado' ? 3 : 0);
+        lotRows.push([
+          `Lote ${lot.lote + 1}`,
+          lot.rango,
+          lot.encargada_nombre || 'Sin asignar',
+          lot.encargada_telefono || '',
+          100,
+          lot.libres,
+          lot.apartados,
+          lot.pagados,
+          lot.apartados * precio,
+          lot.recaudado,
+          lot.metaLote,
+          lot.estado_pago,
+          lot.referencia_pago_movil || '',
+          lot.monto_reportado || '',
+          lot.verificado_por || '',
+          lot.notas || '',
+        ]);
+      }
+
+      sheets.push({
+        name: '10 Lotes Pago Movil',
+        rows: lotRows,
+        rowStyles: lotStyles,
+      });
+
+      // Hoja 3: Rendición por Administradora / Vendedor
+      const vendorStats = Logic.computeVendorStats(state.numbers, ORDERED_KEYS, precio);
+      const visibleVendors = isAdmin
+        ? vendorStats.vendors
+        : vendorStats.vendors.filter((v) => v.nombre.toLowerCase() === state.actor.nombre.toLowerCase());
+
+      const vendorRows = [
+        [
+          'Administradora',
+          'Teléfono',
+          'Rangos',
+          'Asignados',
+          'Libres',
+          'Apartados',
+          'Pagados',
+          `Por Cobrar (${moneda})`,
+          `Total a Entregar (${moneda})`,
+        ],
+      ];
+      for (const v of visibleVendors) {
+        vendorRows.push([
+          v.nombre,
+          v.telefono || '',
+          Logic.formatCompactRanges(v.numeros),
+          v.numeros.length,
+          v.libres,
+          v.apartados,
+          v.pagados,
+          v.porCobrar,
+          v.totalEntregar,
+        ]);
+      }
+
+      sheets.push({
+        name: 'Rendicion Administradoras',
+        rows: vendorRows,
+      });
+
+      // Hoja 4: Logs de Auditoría
+      const logItems = getFilteredLogs();
+      const logRows = [
+        [
+          'Fecha',
+          'Núm. / Lote',
+          'Acción',
+          'Estado Ant.',
+          'Estado Nuevo',
+          'Encargada Ant.',
+          'Encargada Nueva',
+          'Actor',
+          'Rol',
+          'Comprador',
+          'Cédula',
+          'Teléfono',
+          'Referencia',
+        ],
+      ];
+      for (const log of logItems) {
+        const d = log.detalle || {};
+        logRows.push([
+          formatDateTime(log.created_at),
+          log.numero || '',
+          log.accion || '',
+          log.estado_anterior || '',
+          log.estado_nuevo || '',
+          log.vendedor_anterior || '',
+          log.vendedor_nuevo || '',
+          log.actor_nombre || '',
+          log.actor_rol || '',
+          d.comprador || '',
+          d.cedula_mask || '',
+          d.telefono_mask || '',
+          d.referencia || '',
+        ]);
+      }
+
+      sheets.push({
+        name: 'Logs Auditoria',
+        rows: logRows,
+      });
+    }
+
+    const bytes = Logic.buildXlsxBytes(sheets);
+    const blob = new Blob([bytes], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const stamp = new Date().toISOString().slice(0, 10);
+    a.download = isStaff ? `rifa-navidena-completa-${stamp}.xlsx` : `rifa-navidena-disponibles-${stamp}.xlsx`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(
+      `Archivo Excel (.xlsx) descargado con ${sheets.length} ${sheets.length === 1 ? 'hoja' : 'hojas'}.`,
+      'success'
+    );
+  }
+
   function renderInvitesList() {
     const list = dom['invites-list'];
     if (!list) return;
@@ -2774,6 +3000,9 @@
       renderLogsTable();
     });
     dom['btn-export-logs-csv'].addEventListener('click', exportLogsCsv);
+    if (dom['btn-export-xlsx']) dom['btn-export-xlsx'].addEventListener('click', exportRifaXlsx);
+    if (dom['btn-export-xlsx-lotes']) dom['btn-export-xlsx-lotes'].addEventListener('click', exportRifaXlsx);
+    if (dom['btn-export-xlsx-logs']) dom['btn-export-xlsx-logs'].addEventListener('click', exportRifaXlsx);
 
     dom['form-config'].addEventListener('submit', (e) => {
       e.preventDefault();
