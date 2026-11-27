@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#720E1B">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@oddbird/popover-polyfill@0.6.1/dist/popover.min.js; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://rifa-navidena-five.vercel.app; object-src 'none'; base-uri 'none'; form-action 'self'; require-trusted-types-for 'script'">
+  <title>Gran Rifa Navideña · 1,000 Números (000–999)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%237C0F1E'/%3E%3Crect x='5' y='5' width='54' height='54' rx='6' fill='none' stroke='%23F0C14B' stroke-width='2.5'/%3E%3Cpath fill='%23F0C14B' d='M32 13l4.6 10.2 11.2 1.5-8.2 7.8 2 11.1L32 38.2l-9.6 5.4 2-11.1-8.2-7.8 11.2-1.5z'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,600&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="logic.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body class="role-public">
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <div id="service-banner" class="service-banner" hidden role="region" aria-label="Estado del servicio">
+    <div class="service-banner__content">
+      <div class="service-banner__text">
+        <strong>Servicio temporalmente en mantenimiento:</strong>
+        <span id="service-banner-msg">la base de datos aún no está inicializada por el administrador.</span>
+      </div>
+      <div class="service-banner__actions">
+        <button type="button" id="btn-service-retry" class="btn btn-gold btn-sm">Reintentar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <header id="hero-header" class="hero-header">
+      <div class="hero-top-row">
+        <div class="hero-badges">
+          <span class="festive-pill">Edición Navidad · Talonario 000–999</span>
+          <span id="connection-badge" class="status-pill status-pill--connecting" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="connection-text">Conectando con servidor seguro…</span>
+          </span>
+          <span id="role-badge" class="role-pill" data-management-only>Vista Pública</span>
+        </div>
+
+        <div class="hero-actions" data-management-only>
+          <button type="button" id="btn-auth" class="btn btn-outline-light">Acceso Admin / Vendedor</button>
+          <button type="button" id="btn-whatsapp-mode" class="btn btn-gold">
+            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4V5zm4 4v2h8V9H8zm0 4v2h5v-2H8z"/>
+            </svg>
+            Vista Estados WhatsApp
+          </button>
+          <button type="button" id="btn-open-block" class="btn btn-pine" data-admin-only>
+            Asignar Bloque
+          </button>
+          <button type="button" id="btn-open-config" class="btn btn-outline-light" data-admin-only>Configurar</button>
+          <button type="button" id="btn-toggle-snow" class="btn btn-outline-light">Pausar nieve</button>
+        </div>
+      </div>
+
+      <div class="hero-main">
+        <div class="hero-copy">
+          <h1 id="raffle-title" class="hero-title">Gran Rifa Navideña · Combo para tu Hogar</h1>
+          <p id="raffle-subtitle" class="hero-subtitle">Electrodomésticos Damasco · 1,000 Números (000 al 999)</p>
+          <ul id="raffle-prizes" class="prizes-list" aria-label="Premios incluidos en la rifa"></ul>
+        </div>
+
+        <aside class="hero-price-card" aria-label="Valor del ticket">
+          <span class="ticket-serial">TALONARIO NAVIDEÑO · 1,000 BOLETOS</span>
+          <div class="ticket-stub-body">
+            <span class="price-label">Ticket a solo</span>
+            <strong id="raffle-price-badge" class="price-value">$5 USD</strong>
+            <span class="price-note">¡Elige tu número de la suerte!</span>
+          </div>
+        </aside>
+      </div>
+
+      <p id="wa-restore-hint" class="wa-restore-hint" hidden>
+        Barra oculta para captura · Toca este encabezado para volver a mostrar los controles
+      </p>
+    </header>
+
+    <div id="public-readonly-notice" class="public-notice" hidden data-management-only>
+      <span>Vista pública de disponibilidad (sin datos privados). ¿Eres vendedor o administrador?</span>
+      <button type="button" id="btn-notice-login" class="btn btn-pine btn-sm">Iniciar sesión</button>
+    </div>
+
+    <!-- Banner simplificado exclusivo de Vista Estados de WhatsApp -->
+    <section id="wa-summary-strip" class="wa-summary-strip" hidden aria-label="Disponibilidad para estados de WhatsApp">
+      <div class="wa-summary-strip__stat">
+        <span class="wa-summary-strip__dot wa-summary-strip__dot--free" aria-hidden="true"></span>
+        <span><strong id="wa-free-count">1,000</strong> números disponibles ahora</span>
+      </div>
+      <div class="wa-summary-strip__legend">
+        <span class="legend-chip legend-chip--free"><span class="chip-mark" aria-hidden="true">●</span> Disponible</span>
+        <span class="legend-chip legend-chip--busy"><span class="chip-mark" aria-hidden="true">✕</span> Ocupado</span>
+      </div>
+    </section>
+
+    <!-- Contadores KPI en vivo (modo gestión) -->
+    <section class="stats-grid" aria-label="Contadores de la rifa" data-management-only>
+      <article class="stat-card stat-card--free">
+        <div class="stat-card__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2L5 12h4l-3 7h5v3h2v-3h5l-3-7h4L12 2z"/></svg>
+        </div>
+        <div class="stat-card__body">
+          <span class="stat-card__label">Disponibles (Libres)</span>
+          <strong id="stat-libres" class="stat-card__value">1,000</strong>
+          <span id="stat-libres-pct" class="stat-card__sub">100.0 % del talonario</span>
+        </div>
+      </article>
+
+      <article class="stat-card stat-card--reserved">
+        <div class="stat-card__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
+        </div>
+        <div class="stat-card__body">
+          <span class="stat-card__label">Apartados</span>
+          <strong id="stat-apartados" class="stat-card__value">0</strong>
+          <span id="stat-apartados-monto" class="stat-card__sub">Reservados temporalmente</span>
+        </div>
+      </article>
+
+      <article class="stat-card stat-card--paid">
+        <div class="stat-card__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path fill="currentColor" d="M20 6h-2.18c.11-.31.18-.65.18-1a3 3 0 0 0-5.4-1.8L12 4l-.6-.8A3 3 0 0 0 6 5c0 .35.07.69.18 1H4a2 2 0 0 0-2 2v3h20V8a2 2 0 0 0-2-2zm-9 0H9a1 1 0 0 1 0-2c.67 0 1.27.43 1.72 1.1L11 6zm4 0h-2l.28-.9C13.73 4.43 14.33 4 15 4a1 1 0 0 1 0 2zM3 13v7a2 2 0 0 0 2 2h6v-9H3zm10 9h6a2 2 0 0 0 2-2v-7h-8v9z"/></svg>
+        </div>
+        <div class="stat-card__body">
+          <span class="stat-card__label">Pagados</span>
+          <strong id="stat-pagados" class="stat-card__value">0</strong>
+          <span id="stat-pagados-pct" class="stat-card__sub">0.0 % vendido</span>
+        </div>
+      </article>
+
+      <article id="kpi-money-card" class="stat-card stat-card--money" data-staff-only>
+        <div class="stat-card__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 15.93V19h-2v-1.08A4.2 4.2 0 0 1 8.1 16.5l1.2-1.45a2.8 2.8 0 0 0 2.7 1.07c1.05 0 1.6-.45 1.6-1.08 0-.7-.56-1.02-2.06-1.41-1.93-.5-3.14-1.26-3.14-2.96a2.93 2.93 0 0 1 2.6-2.92V6.5h2v1.22a3.85 3.85 0 0 1 2.55 1.16l-1.15 1.44a2.6 2.6 0 0 0-2.18-.88c-.92 0-1.46.4-1.46.97 0 .64.55.94 2.13 1.35 1.98.51 3.07 1.32 3.07 3.02a3.08 3.08 0 0 1-2.96 3.15z"/></svg>
+        </div>
+        <div class="stat-card__body">
+          <span class="stat-card__label">Recaudado</span>
+          <strong id="stat-recaudado" class="stat-card__value">$0</strong>
+          <div class="progress-track" aria-hidden="true">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+          <span id="stat-meta" class="stat-card__sub">Meta: $5,000</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Navegación principal -->
+    <nav class="main-tabs" role="tablist" aria-label="Secciones de gestión" data-management-only>
+      <button type="button" id="tab-grid" class="tab-btn is-active" role="tab" aria-selected="true" aria-controls="view-grid">
+        Tabla de Números (000–999)
+      </button>
+      <button type="button" id="tab-sellers" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-sellers" data-staff-only>
+        Vendedores y Bloques
+      </button>
+      <button type="button" id="tab-logs" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-logs" data-staff-only>
+        Logs y Auditoría
+      </button>
+    </nav>
+
+    <main>
+      <!-- VISTA 1: CUADRÍCULA DE 1,000 NÚMEROS -->
+      <section id="view-grid" role="tabpanel" aria-labelledby="tab-grid">
+        <div class="grid-toolbar" data-management-only>
+          <div class="search-box">
+            <label for="search-input" class="visually-hidden">Buscar por número, vendedor, comprador, teléfono o referencia</label>
+            <svg class="search-box__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/>
+            </svg>
+            <input
+              type="search"
+              id="search-input"
+              placeholder="Buscar número (ej. 042), vendedor, comprador o referencia…"
+              autocomplete="off"
+            >
+            <button type="button" id="btn-clear-search" class="clear-btn" hidden aria-label="Limpiar búsqueda">✕</button>
+          </div>
+
+          <div class="filter-controls">
+            <div class="state-filters" role="group" aria-label="Filtrar por estado">
+              <button type="button" class="filter-pill is-active" data-filter-state="todos">Todos</button>
+              <button type="button" class="filter-pill" data-filter-state="libre">Libres</button>
+              <button type="button" class="filter-pill" data-filter-state="apartado">Apartados</button>
+              <button type="button" class="filter-pill" data-filter-state="pagado">Pagados</button>
+            </div>
+
+            <div class="vendor-filter-wrap" data-staff-only>
+              <label for="filter-vendedor" class="visually-hidden">Filtrar por vendedor</label>
+              <select id="filter-vendedor">
+                <option value="__ALL__">Todos los vendedores</option>
+                <option value="__UNASSIGNED__">Sin vendedor asignado</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toolbar-meta">
+            <div class="legend-bar" aria-label="Leyenda de estados">
+              <span class="legend-item legend-item--free"><span class="legend-badge" aria-hidden="true">●</span> Libre</span>
+              <span class="legend-item legend-item--reserved"><span class="legend-badge" aria-hidden="true">★</span> Apartado</span>
+              <span class="legend-item legend-item--paid"><span class="legend-badge" aria-hidden="true">✓</span> Pagado</span>
+            </div>
+            <span id="search-count" class="search-count">Mostrando 1,000 de 1,000</span>
+          </div>
+        </div>
+
+        <div class="centena-nav" role="group" aria-label="Filtrar por bloque de cien" data-management-only>
+          <button type="button" class="centena-pill is-active" data-centena="all">Todos (000–999)</button>
+          <button type="button" class="centena-pill" data-centena="0">000–099</button>
+          <button type="button" class="centena-pill" data-centena="1">100–199</button>
+          <button type="button" class="centena-pill" data-centena="2">200–299</button>
+          <button type="button" class="centena-pill" data-centena="3">300–399</button>
+          <button type="button" class="centena-pill" data-centena="4">400–499</button>
+          <button type="button" class="centena-pill" data-centena="5">500–599</button>
+          <button type="button" class="centena-pill" data-centena="6">600–699</button>
+          <button type="button" class="centena-pill" data-centena="7">700–799</button>
+          <button type="button" class="centena-pill" data-centena="8">800–899</button>
+          <button type="button" class="centena-pill" data-centena="9">900–999</button>
+        </div>
+
+        <div id="grid-container" class="grid-container" aria-label="Cuadrícula de números de la rifa"></div>
+
+        <div id="grid-empty" class="empty-state" hidden>
+          <p>No se encontraron números con los filtros actuales.</p>
+          <button type="button" id="btn-reset-filters" class="btn btn-pine">Mostrar los 1,000 números</button>
+        </div>
+      </section>
+
+      <!-- VISTA 2: VENDEDORES, BLOQUES Y AUTORIZACIÓN -->
+      <section id="view-sellers" role="tabpanel" aria-labelledby="tab-sellers" hidden>
+        <div class="sellers-layout">
+          <section id="block-assign-card" class="panel-card" aria-labelledby="bloque-heading" data-admin-only>
+            <div class="panel-card__header">
+              <h2 id="bloque-heading">Asignar Bloque o Números a Vendedor</h2>
+              <p>Solo el Administrador puede repartir rangos completos (ej. 100 al 149) o liberar bloques.</p>
+            </div>
+
+            <form id="form-bloque" class="form-stack" novalidate>
+              <div class="segmented-control" role="radiogroup" aria-label="Modo de selección de números">
+                <label class="segmented-option">
+                  <input type="radio" name="bloque-modo" id="mode-range" value="range" checked>
+                  <span>Por rango (Desde – Hasta)</span>
+                </label>
+                <label class="segmented-option">
+                  <input type="radio" name="bloque-modo" id="mode-list" value="list">
+                  <span>Números / rangos mixtos</span>
+                </label>
+              </div>
+
+              <div id="bloque-rango-wrap" class="field-row">
+                <div class="field">
+                  <label for="bloque-desde">Desde (000–999)</label>
+                  <span id="desde-hint" class="hint">Número inicial de 0 a 999.</span>
+                  <input
+                    type="number"
+                    id="bloque-desde"
+                    min="0"
+                    max="999"
+                    value="100"
+                    required
+                    aria-describedby="desde-hint"
+                    data-error="err-desde"
+                  >
+                  <div id="err-desde" class="error-msg">
+                    <span role="img" aria-label="Error">❌</span> Ingresa un número inicial entre 0 y 999.
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="bloque-hasta">Hasta (000–999)</label>
+                  <span id="hasta-hint" class="hint">Número final (mayor o igual al inicial).</span>
+                  <input
+                    type="number"
+                    id="bloque-hasta"
+                    min="0"
+                    max="999"
+                    value="149"
+                    required
+                    aria-describedby="hasta-hint"
+                    data-error="err-hasta"
+                  >
+                  <div id="err-hasta" class="error-msg">
+                    <span role="img" aria-label="Error">❌</span> Ingresa un número final válido entre 0 y 999.
+                  </div>
+                </div>
+
+                <div class="quick-span-buttons">
+                  <span class="quick-span-label">Atajos:</span>
+                  <button type="button" id="btn-add-50" class="btn btn-soft btn-sm">+50 núm.</button>
+                  <button type="button" id="btn-add-100" class="btn btn-soft btn-sm">+100 núm.</button>
+                </div>
+              </div>
+
+              <div id="bloque-lista-wrap" class="field" hidden>
+                <label for="bloque-lista">Números o rangos separados por coma</label>
+                <span id="lista-hint" class="hint">Ejemplo: 007, 024, 100-149, 888</span>
+                <input
+                  type="text"
+                  id="bloque-lista"
+                  placeholder="007, 024, 100-149"
+                  aria-describedby="lista-hint"
+                  data-error="err-lista"
+                >
+                <div id="err-lista" class="error-msg">
+                  <span role="img" aria-label="Error">❌</span> Escribe números del 000 al 999 o rangos como 100-149.
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="bloque-accion">Acción en lote</label>
+                  <select id="bloque-accion">
+                    <option value="asignar">Asignar a vendedor</option>
+                    <option value="liberar">Quitar vendedor asignado</option>
+                  </select>
+                </div>
+
+                <div class="field" id="bloque-vendedor-wrap">
+                  <label for="bloque-vendedor">Nombre del vendedor</label>
+                  <span id="bloque-vendedor-hint" class="hint">Escribe o elige un vendedor existente.</span>
+                  <input
+                    type="text"
+                    id="bloque-vendedor"
+                    list="vendedores-datalist"
+                    maxlength="80"
+                    placeholder="Ej. Ana Pérez"
+                    required
+                    autocomplete="off"
+                    aria-describedby="bloque-vendedor-hint"
+                    data-error="err-vendedor"
+                  >
+                  <div id="err-vendedor" class="error-msg">
+                    <span role="img" aria-label="Error">❌</span> Escribe el nombre del vendedor para asignar el bloque.
+                  </div>
+                </div>
+
+                <div class="field" id="bloque-tel-wrap">
+                  <label for="bloque-vendedor-tel">Teléfono de verificación (opcional)</label>
+                  <span id="bloque-tel-hint" class="hint">Formato: +58 412 0000000 (7–25 caracteres).</span>
+                  <input
+                    type="tel"
+                    id="bloque-vendedor-tel"
+                    maxlength="25"
+                    pattern="^[0-9\+\(\)\- ]{7,25}$"
+                    placeholder="+58 412 0000000"
+                    autocomplete="tel"
+                    aria-describedby="bloque-tel-hint"
+                    data-error="err-bloque-tel"
+                  >
+                  <div id="err-bloque-tel" class="error-msg">
+                    <span role="img" aria-label="Error">❌</span> Usa solo dígitos, +, espacios o guiones (mín. 7 dígitos).
+                  </div>
+                </div>
+              </div>
+
+              <div class="checkbox-stack">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="bloque-solo-libres" checked>
+                  <span>Proteger apartados y pagados (aplicar solo a números <strong>libres</strong>)</span>
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" id="bloque-solo-sin-vendedor">
+                  <span>Solo números que todavía no tengan vendedor asignado</span>
+                </label>
+              </div>
+
+              <div id="block-preview" class="block-preview" aria-live="polite"></div>
+
+              <div class="form-actions">
+                <button type="submit" id="btn-submit-bloque" class="btn btn-pine">Guardar asignación en lote</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel-card" aria-labelledby="vendedores-table-caption">
+            <div class="panel-card__header">
+              <h2>Control por Vendedor y Rendición de Cuentas</h2>
+              <p>Consulta cuántos números tiene cada vendedor y cuánto dinero recaudado debe entregar.</p>
+            </div>
+
+            <div tabindex="0" role="region" aria-labelledby="vendedores-table-caption" class="table-wrapper">
+              <table class="sellers-table" id="sellers-table">
+                <caption id="vendedores-table-caption">Resumen de ventas y entrega por vendedor</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Vendedor</th>
+                    <th scope="col">Asignados</th>
+                    <th scope="col">Libres</th>
+                    <th scope="col">Apartados</th>
+                    <th scope="col">Pagados</th>
+                    <th scope="col">Por cobrar</th>
+                    <th scope="col">Total a entregar</th>
+                    <th scope="col">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="sellers-tbody"></tbody>
+                <tfoot id="sellers-tfoot"></tfoot>
+              </table>
+            </div>
+          </section>
+
+          <section id="invite-admin-card" class="panel-card" aria-labelledby="invite-heading" data-admin-only>
+            <div class="panel-card__header">
+              <h2 id="invite-heading">Permisos y Acceso de Vendedores</h2>
+              <p>Autoriza correos para que cada vendedor inicie sesión y gestione únicamente su propio bloque.</p>
+            </div>
+
+            <form id="form-invitar" class="form-stack" novalidate>
+              <div class="field-row">
+                <div class="field">
+                  <label for="invite-email">Correo electrónico</label>
+                  <span id="invite-email-hint" class="hint">El vendedor creará su contraseña con este correo.</span>
+                  <input
+                    type="email"
+                    id="invite-email"
+                    required
+                    placeholder="vendedor@correo.com"
+                    autocomplete="email"
+                    aria-describedby="invite-email-hint"
+                    data-error="err-invite-email"
+                  >
+                  <div id="err-invite-email" class="error-msg">
+                    <span role="img" aria-label="Error">❌</span> Ingresa un correo electrónico válido.
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="invite-nombre">Nombre exacto del vendedor</label>
+                  <span id="invite-nombre-hint" class="hint">Debe coincidir con el nombre asignado en bloques.</span>
+                  <input
+                    type="text"
+                    id="invite-nombre"
+                    required
+                    minlength="2"
+                    maxlength="80"
+                    placeholder="Ej. Ana Pérez"
+                    aria-describedby="invite-nombre-hint"
+                    data-error="err-invite-nombre"
+                  >
+                  <div id="err-invite-nombre" class="error-msg">
+                    <span role="img" aria-label="Error">❌</span> Indica el nombre del vendedor (mín. 2 caracteres).
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="invite-rol">Rol</label>
+                  <select id="invite-rol">
+                    <option value="vendedor">Vendedor (solo su bloque)</option>
+                    <option value="admin">Administrador (acceso total)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" id="btn-submit-invite" class="btn btn-pine">Autorizar acceso</button>
+              </div>
+            </form>
+
+            <div class="invites-list-wrap">
+              <h3 class="sub-heading">Cuentas e invitaciones activas</h3>
+              <ul id="invites-list" class="invites-list"></ul>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- VISTA 3: LOGS Y AUDITORÍA -->
+      <section id="view-logs" role="tabpanel" aria-labelledby="tab-logs" hidden>
+        <section class="panel-card" aria-labelledby="logs-table-caption">
+          <div class="panel-card__header logs-header-row">
+            <div>
+              <h2>Historial Inmutable y Auditoría</h2>
+              <p>Cada cambio de estado, asignación de bloque o liberación queda registrado con fecha, actor y resumen sin exponer teléfonos completos.</p>
+            </div>
+            <button type="button" id="btn-export-logs-csv" class="btn btn-soft btn-sm">Exportar CSV seguro</button>
+          </div>
+
+          <div class="logs-toolbar">
+            <div class="search-box">
+              <label for="logs-search" class="visually-hidden">Filtrar logs por número, actor o detalle</label>
+              <svg class="search-box__icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/>
+              </svg>
+              <input type="search" id="logs-search" placeholder="Buscar en logs por número (ej. 042), vendedor, actor o referencia…" autocomplete="off">
+            </div>
+            <select id="logs-action-filter" aria-label="Filtrar por tipo de acción">
+              <option value="__ALL__">Todas las acciones</option>
+              <option value="CAMBIO_ESTADO">Cambios de estado</option>
+              <option value="ASIGNACION_VENDEDOR">Asignación de vendedor</option>
+              <option value="EDICION_DATOS">Edición de datos</option>
+              <option value="LIBERACION">Liberación de número</option>
+            </select>
+            <span id="logs-count" class="search-count">0 eventos</span>
+          </div>
+
+          <div tabindex="0" role="region" aria-labelledby="logs-table-caption" class="table-wrapper">
+            <table class="logs-table" id="logs-table">
+              <caption id="logs-table-caption">Registro cronológico de movimientos de la rifa</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Fecha</th>
+                  <th scope="col">Núm.</th>
+                  <th scope="col">Acción</th>
+                  <th scope="col">Cambio</th>
+                  <th scope="col">Actor</th>
+                  <th scope="col">Detalle</th>
+                </tr>
+              </thead>
+              <tbody id="logs-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>Rifa Navideña Virtual · 1,000 números (000–999)</span>
+      <span id="footer-mode-note">Arquitectura segura con sesión HttpOnly y RBAC</span>
+    </footer>
+  </div>
+
+  <!-- BARRA FLOTANTE DE VISTA ESTADOS DE WHATSAPP -->
+  <aside id="whatsapp-toolbar" class="whatsapp-toolbar" hidden aria-label="Controles de captura para Estados de WhatsApp">
+    <div class="wa-toolbar__inner">
+      <div class="wa-toolbar__field">
+        <label for="wa-block-filter">Mostrar bloque:</label>
+        <select id="wa-block-filter">
+          <option value="all">Todos (000–999)</option>
+          <option value="0">Centena 000–099</option>
+          <option value="1">Centena 100–199</option>
+          <option value="2">Centena 200–299</option>
+          <option value="3">Centena 300–399</option>
+          <option value="4">Centena 400–499</option>
+          <option value="5">Centena 500–599</option>
+          <option value="6">Centena 600–699</option>
+          <option value="7">Centena 700–799</option>
+          <option value="8">Centena 800–899</option>
+          <option value="9">Centena 900–999</option>
+        </select>
+      </div>
+
+      <label class="wa-toggle">
+        <input type="checkbox" id="wa-highlight-free" checked>
+        <span>Destacar solo disponibles</span>
+      </label>
+
+      <div class="wa-toolbar__actions">
+        <button type="button" id="btn-wa-download-png" class="btn btn-gold btn-sm">Descargar PNG 9:16</button>
+        <button type="button" id="btn-wa-hide-bar" class="btn btn-outline-light btn-sm">Ocultar barra</button>
+        <button type="button" id="btn-wa-exit" class="btn btn-pine btn-sm">Salir</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MODAL 1: FICHA INDIVIDUAL DEL NÚMERO -->
+  <dialog id="modal-numero" closedby="any" aria-labelledby="modal-numero-title">
+    <div class="dialog-shell">
+      <header class="dialog-header">
+        <div>
+          <span class="dialog-eyebrow">Ficha de Ticket</span>
+          <h1 id="modal-numero-title" class="dialog-title">Número <span id="modal-numero-badge" class="number-pill">000</span></h1>
+        </div>
+        <button type="button" class="dialog-close" data-close-dialog="modal-numero" aria-label="Cerrar ficha">✕</button>
+      </header>
+
+      <div id="numero-conflict-alert" class="conflict-alert" hidden role="status"></div>
+
+      <form id="form-numero" class="dialog-body form-stack" novalidate>
+        <fieldset class="estado-fieldset">
+          <legend>Estado del número</legend>
+          <div class="estado-options">
+            <label class="estado-radio estado-radio--libre">
+              <input type="radio" name="edit-estado" value="libre" autofocus>
+              <span>● Libre</span>
+            </label>
+            <label class="estado-radio estado-radio--apartado">
+              <input type="radio" name="edit-estado" value="apartado">
+              <span>★ Apartado</span>
+            </label>
+            <label class="estado-radio estado-radio--pagado">
+              <input type="radio" name="edit-estado" value="pagado">
+              <span>✓ Pagado</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="edit-vendedor">Vendedor asignado</label>
+            <span id="edit-vendedor-hint" class="hint">Persona responsable de este número.</span>
+            <input
+              type="text"
+              id="edit-vendedor"
+              list="vendedores-datalist"
+              maxlength="80"
+              placeholder="Ej. Marco / Ana Pérez"
+              autocomplete="off"
+              aria-describedby="edit-vendedor-hint"
+            >
+          </div>
+
+          <div class="field">
+            <label for="edit-vendedor-tel">Teléfono vendedor (opcional)</label>
+            <span id="edit-vendedor-tel-hint" class="hint">Para verificación rápida del bloque.</span>
+            <input
+              type="tel"
+              id="edit-vendedor-tel"
+              maxlength="25"
+              pattern="^[0-9\+\(\)\- ]{7,25}$"
+              placeholder="+58 412 0000000"
+              autocomplete="tel"
+              aria-describedby="edit-vendedor-tel-hint"
+              data-error="err-vendedor-tel"
+            >
+            <div id="err-vendedor-tel" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> Usa un teléfono válido (7–25 caracteres).
+            </div>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="edit-comprador-nombre">Nombre del comprador</label>
+            <span id="edit-comprador-hint" class="hint">Obligatorio (mín. 2 caracteres) si marcas Apartado o Pagado.</span>
+            <input
+              type="text"
+              id="edit-comprador-nombre"
+              minlength="2"
+              maxlength="100"
+              placeholder="Ej. Carlos Mendoza"
+              autocomplete="name"
+              aria-describedby="edit-comprador-hint"
+              data-error="err-comprador-nombre"
+            >
+            <div id="err-comprador-nombre" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> Indica el nombre del comprador (mín. 2 caracteres).
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="edit-comprador-tel">Teléfono del comprador</label>
+            <span id="edit-comprador-tel-hint" class="hint">WhatsApp de contacto (ej. +58 414 0000000).</span>
+            <div class="input-with-action">
+              <input
+                type="tel"
+                id="edit-comprador-tel"
+                maxlength="25"
+                pattern="^[0-9\+\(\)\- ]{7,25}$"
+                placeholder="+58 414 0000000"
+                autocomplete="tel"
+                aria-describedby="edit-comprador-tel-hint"
+                data-error="err-comprador-tel"
+              >
+              <a id="btn-open-buyer-wa" class="btn btn-soft btn-sm" href="#" target="_blank" rel="noopener noreferrer" hidden>WhatsApp</a>
+            </div>
+            <div id="err-comprador-tel" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> Formato de teléfono inválido (mínimo 7 dígitos).
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="edit-referencia">Referencia / método de pago</label>
+          <span id="edit-ref-hint" class="hint">Obligatoria al marcar Pagado (ej. Pago Móvil #8492, Efectivo, Zelle).</span>
+          <input
+            type="text"
+            id="edit-referencia"
+            minlength="2"
+            maxlength="120"
+            placeholder="Ref. #0000 · Pago Móvil / Efectivo / Zelle"
+            autocomplete="off"
+            aria-describedby="edit-ref-hint"
+            data-error="err-referencia"
+          >
+          <div id="err-referencia" class="error-msg">
+            <span role="img" aria-label="Error">❌</span> La referencia o método de pago es obligatoria para Pagado.
+          </div>
+        </div>
+
+        <p id="edit-updated-at" class="dialog-meta"></p>
+
+        <footer class="dialog-footer">
+          <div class="dialog-footer__secondary">
+            <button type="button" id="btn-copy-ticket" class="btn btn-soft btn-sm">Copiar comprobante</button>
+            <button type="button" id="btn-liberar-numero" class="btn btn-danger-outline btn-sm">Liberar número</button>
+          </div>
+          <div class="dialog-footer__primary">
+            <button type="button" class="btn btn-outline-dark" data-close-dialog="modal-numero">Cancelar</button>
+            <button type="submit" id="btn-save-numero" class="btn btn-pine">Guardar cambios</button>
+          </div>
+        </footer>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- MODAL 2: CONFIGURACIÓN DE LA RIFA -->
+  <dialog id="modal-config" closedby="any" aria-labelledby="modal-config-title">
+    <div class="dialog-shell">
+      <header class="dialog-header">
+        <div>
+          <span class="dialog-eyebrow">Personalización</span>
+          <h1 id="modal-config-title" class="dialog-title">Configurar Rifa Navideña</h1>
+        </div>
+        <button type="button" class="dialog-close" data-close-dialog="modal-config" aria-label="Cerrar configuración">✕</button>
+      </header>
+
+      <form id="form-config" class="dialog-body form-stack" novalidate>
+        <div class="field">
+          <label for="config-titulo">Título principal de la rifa</label>
+          <span id="config-titulo-hint" class="hint">Se mostrará en el encabezado y en la Vista WhatsApp.</span>
+          <input
+            type="text"
+            id="config-titulo"
+            required
+            aria-describedby="config-titulo-hint"
+            data-error="err-config-titulo"
+          >
+          <div id="err-config-titulo" class="error-msg">
+            <span role="img" aria-label="Error">❌</span> El título de la rifa no puede quedar vacío.
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="config-subtitulo">Subtítulo o tienda / marca</label>
+          <input type="text" id="config-subtitulo">
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="config-precio">Precio por ticket</label>
+            <span id="config-precio-hint" class="hint">Se usa para calcular montos recaudados y entregas.</span>
+            <input
+              type="number"
+              id="config-precio"
+              min="1"
+              step="0.5"
+              required
+              aria-describedby="config-precio-hint"
+              data-error="err-config-precio"
+            >
+            <div id="err-config-precio" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> Ingresa un precio válido mayor a 0.
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="config-moneda">Símbolo / Moneda</label>
+            <input type="text" id="config-moneda" maxlength="8" value="$">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="config-premios">Premios incluidos (uno por línea)</label>
+          <span id="config-premios-hint" class="hint">Ejemplo: Cocina 4 hornillas, Lavadora semi automática…</span>
+          <textarea id="config-premios" rows="6" aria-describedby="config-premios-hint"></textarea>
+        </div>
+
+        <footer class="dialog-footer">
+          <div class="dialog-footer__secondary">
+            <button type="button" id="btn-config-reset" class="btn btn-danger-outline btn-sm">Restaurar Combo Damasco</button>
+          </div>
+          <div class="dialog-footer__primary">
+            <button type="button" class="btn btn-outline-dark" data-close-dialog="modal-config">Cancelar</button>
+            <button type="submit" class="btn btn-pine">Guardar configuración</button>
+          </div>
+        </footer>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- MODAL 3: ACCESO Y PERMISOS (ADMIN / VENDEDOR) -->
+  <dialog id="modal-auth" closedby="any" aria-labelledby="modal-auth-title">
+    <div class="dialog-shell">
+      <header class="dialog-header">
+        <div>
+          <span class="dialog-eyebrow">Control de Acceso</span>
+          <h1 id="modal-auth-title" class="dialog-title">Acceso Admin y Vendedores</h1>
+        </div>
+        <button type="button" class="dialog-close" data-close-dialog="modal-auth" aria-label="Cerrar acceso">✕</button>
+      </header>
+
+      <div class="dialog-body form-stack">
+        <div id="auth-session-box" class="auth-session-box" hidden>
+          <p id="auth-session-summary"></p>
+          <button type="button" id="btn-logout" class="btn btn-danger-outline btn-sm">Cerrar sesión</button>
+        </div>
+
+        <form id="form-auth" class="form-stack" novalidate>
+          <div class="segmented-control" role="radiogroup" aria-label="Acción de cuenta">
+            <label class="segmented-option">
+              <input type="radio" name="auth-mode" id="auth-mode-login" value="login" checked>
+              <span>Iniciar sesión</span>
+            </label>
+            <label class="segmented-option">
+              <input type="radio" name="auth-mode" id="auth-mode-signup" value="signup">
+              <span>Activar mi cuenta</span>
+            </label>
+          </div>
+
+          <div id="auth-signup-fields" class="field-row" hidden>
+            <div class="field">
+              <label for="auth-nombre">Nombre completo</label>
+              <span id="auth-nombre-hint" class="hint">Tu nombre para identificar tus ventas.</span>
+              <input type="text" id="auth-nombre" minlength="2" maxlength="80" placeholder="Ej. Marco Damasco" aria-describedby="auth-nombre-hint" data-error="err-auth-nombre">
+              <div id="err-auth-nombre" class="error-msg">
+                <span role="img" aria-label="Error">❌</span> Ingresa tu nombre (mín. 2 caracteres).
+              </div>
+            </div>
+            <div class="field">
+              <label for="auth-tel">Teléfono (opcional)</label>
+              <input type="tel" id="auth-tel" maxlength="25" pattern="^[0-9\+\(\)\- ]{7,25}$" placeholder="+58 412 0000000">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="auth-email">Correo electrónico</label>
+            <input type="email" id="auth-email" required autocomplete="email" placeholder="tu@correo.com" data-error="err-auth-email">
+            <div id="err-auth-email" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> Ingresa un correo electrónico válido.
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="auth-password">Contraseña</label>
+            <span id="auth-pass-hint" class="hint">Mínimo 6 caracteres.</span>
+            <input type="password" id="auth-password" required minlength="6" autocomplete="current-password" aria-describedby="auth-pass-hint" data-error="err-auth-pass">
+            <div id="err-auth-pass" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> La contraseña debe tener al menos 6 caracteres.
+            </div>
+          </div>
+
+          <div id="auth-error-box" class="conflict-alert" hidden role="status"></div>
+
+          <footer class="dialog-footer">
+            <button type="button" class="btn btn-outline-dark" data-close-dialog="modal-auth">Cerrar</button>
+            <button type="submit" id="btn-submit-auth" class="btn btn-pine">Entrar</button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <datalist id="vendedores-datalist"></datalist>
+
+  <!-- REGIÓN DE TOASTS Y ANUNCIADOR ACCESIBLE -->
+  <div role="region" aria-label="Notificaciones" id="toast-stack" class="toast-stack"></div>
+  <p class="visually-hidden">Anuncios de estado y validación de formularios</p>
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite"></div>
+</body>
+</html>
