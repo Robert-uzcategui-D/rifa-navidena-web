@@ -14,6 +14,7 @@
   const ROLES = Object.freeze({
     ADMIN: 'admin',
     VENDEDOR: 'vendedor',
+    CLIENTE: 'cliente',
     PUBLIC: 'public',
   });
 
@@ -93,6 +94,13 @@
       return {
         allowed: false,
         reason: 'Inicia sesión como Admin o Vendedor para editar números.',
+      };
+    }
+    if (actor.rol === ROLES.CLIENTE) {
+      return {
+        allowed: false,
+        needsTeamKey: true,
+        reason: 'Ingresa la Clave de Equipo para vender o apartar este número.',
       };
     }
     if (actor.rol === ROLES.ADMIN) {

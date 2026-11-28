@@ -42,7 +42,7 @@
         </div>
 
         <div class="hero-actions" data-management-only>
-          <button type="button" id="btn-auth" class="btn btn-outline-light">Acceso Admin</button>
+          <button type="button" id="btn-auth" class="btn btn-outline-light">Iniciar sesión</button>
           <button type="button" id="btn-whatsapp-mode" class="btn btn-gold">
             <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="currentColor" d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4V5zm4 4v2h8V9H8zm0 4v2h5v-2H8z"/>
@@ -81,8 +81,8 @@
     </header>
 
     <div id="public-readonly-notice" class="public-notice" hidden data-management-only>
-      <span>Tablero público en vivo (sin pasarela ni datos bancarios). Para comprar un número, elige uno disponible y coordina con tu administradora.</span>
-      <button type="button" id="btn-notice-login" class="btn btn-pine btn-sm">Acceso Admin</button>
+      <span id="public-readonly-text">Tablero público en vivo. Inicia sesión libremente con Google; para vender números necesitarás tu Clave de Equipo.</span>
+      <button type="button" id="btn-notice-login" class="btn btn-pine btn-sm">Iniciar sesión</button>
     </div>
 
     <!-- Banner simplificado exclusivo de Vista Estados de WhatsApp -->
@@ -446,6 +446,39 @@
             </div>
           </section>
 
+          <section id="team-key-card" class="panel-card" aria-labelledby="team-key-heading" data-admin-only>
+            <div class="panel-card__header">
+              <h2 id="team-key-heading">Clave / Token de Equipo para tu Gente</h2>
+              <p>El acceso con Google está abierto para todos, pero solo quienes ingresen esta clave podrán vender o apartar números.</p>
+            </div>
+
+            <form id="form-team-key" class="form-stack" novalidate>
+              <div class="field">
+                <label for="admin-team-key-input">Clave activa del equipo (4–40 caracteres)</label>
+                <span id="admin-team-key-hint" class="hint">Compártela únicamente con tus vendedoras o gente autorizada.</span>
+                <div class="input-with-action">
+                  <input
+                    type="text"
+                    id="admin-team-key-input"
+                    required
+                    minlength="4"
+                    maxlength="40"
+                    pattern="^[A-Za-z0-9 _-]{4,40}$"
+                    placeholder="Ej. NAVIDAD-2026"
+                    autocomplete="off"
+                    aria-describedby="admin-team-key-hint"
+                  >
+                  <button type="button" id="btn-copy-team-key" class="btn btn-soft btn-sm">Copiar</button>
+                  <button type="button" id="btn-gen-team-key" class="btn btn-outline-dark btn-sm">Generar</button>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" id="btn-save-team-key" class="btn btn-pine">Guardar Clave de Equipo</button>
+              </div>
+            </form>
+          </section>
+
           <section id="invite-admin-card" class="panel-card" aria-labelledby="invite-heading" data-admin-only>
             <div class="panel-card__header">
               <h2 id="invite-heading">Cuentas Bajo tu Dominio y Acceso Google</h2>
@@ -571,7 +604,11 @@
 
     <footer class="app-footer">
       <span>Rifa Navideña Virtual · 1,000 números (000–999)</span>
-      <span id="footer-mode-note">Arquitectura segura con sesión HttpOnly y RBAC</span>
+      <span class="footer-links">
+        <span id="footer-mode-note">Arquitectura segura con sesión HttpOnly y RBAC</span>
+        <a href="privacidad.html">Privacidad</a>
+        <a href="terminos.html">Términos</a>
+      </span>
     </footer>
   </div>
 
@@ -622,6 +659,27 @@
       <div id="numero-conflict-alert" class="conflict-alert" hidden role="status"></div>
 
       <form id="form-numero" class="dialog-body form-stack" novalidate>
+        <div id="numero-team-key-wrap" class="team-key-box" hidden>
+          <div class="field">
+            <label for="edit-clave-equipo">Clave / Token de Equipo (para vender)</label>
+            <span id="edit-clave-equipo-hint" class="hint">Tu cuenta ya está activa. Ingresa la clave interna del equipo para confirmar esta venta y desbloquear tu perfil de vendedor.</span>
+            <input
+              type="password"
+              id="edit-clave-equipo"
+              minlength="4"
+              maxlength="40"
+              placeholder="Ingresa la Clave de Equipo…"
+              autocomplete="off"
+              aria-describedby="edit-clave-equipo-hint"
+            >
+          </div>
+        </div>
+
+        <div id="numero-ticket-token-box" class="ticket-token-banner" hidden>
+          <span>Token de verificación del ticket:</span>
+          <strong id="numero-ticket-token-value"></strong>
+        </div>
+
         <fieldset class="estado-fieldset">
           <legend>Estado del número</legend>
           <div class="estado-options">
@@ -854,20 +912,30 @@
     <div class="dialog-shell">
       <header class="dialog-header">
         <div>
-          <span class="dialog-eyebrow">Control de Acceso</span>
-          <h1 id="modal-auth-title" class="dialog-title">Acceso Exclusivo · Administradoras</h1>
+          <span class="dialog-eyebrow">Cuenta e Ingreso</span>
+          <h1 id="modal-auth-title" class="dialog-title">Acceso · Iniciar Sesión o Crear Cuenta</h1>
         </div>
         <button type="button" class="dialog-close" data-close-dialog="modal-auth" aria-label="Cerrar acceso">✕</button>
       </header>
 
       <div class="dialog-body form-stack">
         <p class="auth-note">
-          Uso interno para la Organizadora Principal y las 10 Administradoras de Lote autorizadas. Los compradores no necesitan cuenta.
+          Inicia sesión libremente con Google o crea tu cuenta aquí. Para vender números deberás ingresar la Clave / Token de Equipo proporcionada por la organizadora.
         </p>
 
         <div id="auth-session-box" class="auth-session-box" hidden>
-          <p id="auth-session-summary"></p>
-          <button type="button" id="btn-logout" class="btn btn-danger-outline btn-sm">Cerrar sesión</button>
+          <div class="auth-session-box__top">
+            <p id="auth-session-summary"></p>
+            <button type="button" id="btn-logout" class="btn btn-danger-outline btn-sm">Cerrar sesión</button>
+          </div>
+          <form id="form-redeem-team-key" class="team-key-redeem-form" hidden novalidate>
+            <label for="auth-redeem-key-input">¿Eres de mi gente? Ingresa tu Clave de Equipo para vender:</label>
+            <div class="input-with-action">
+              <input type="password" id="auth-redeem-key-input" minlength="4" maxlength="40" placeholder="Clave de Equipo" autocomplete="off">
+              <button type="submit" id="btn-redeem-team-key" class="btn btn-pine btn-sm">Activar clave</button>
+            </div>
+            <div id="auth-redeem-error" class="conflict-alert" hidden role="status"></div>
+          </form>
         </div>
 
         <div id="auth-google-box" class="auth-google-box">

@@ -50,6 +50,7 @@
     invites: [],
     serviceOk: false,
     googleEnabled: false,
+    teamKey: '',
     actor: {
       rol: Logic.ROLES.PUBLIC,
       nombre: 'Público',
@@ -94,6 +95,7 @@
       'role-badge',
       'btn-auth',
       'public-readonly-notice',
+      'public-readonly-text',
       'btn-notice-login',
       'raffle-title',
       'raffle-subtitle',
@@ -157,6 +159,11 @@
       'invite-nombre',
       'invite-rol',
       'btn-submit-invite',
+      'form-team-key',
+      'admin-team-key-input',
+      'btn-copy-team-key',
+      'btn-gen-team-key',
+      'btn-save-team-key',
       'domain-stat-activas',
       'domain-stat-pendientes',
       'domain-stat-suspendidas',
@@ -181,6 +188,10 @@
       'modal-numero',
       'modal-numero-badge',
       'numero-conflict-alert',
+      'numero-team-key-wrap',
+      'edit-clave-equipo',
+      'numero-ticket-token-box',
+      'numero-ticket-token-value',
       'form-numero',
       'edit-vendedor',
       'edit-vendedor-tel',
@@ -225,6 +236,10 @@
       'auth-session-box',
       'auth-session-summary',
       'btn-logout',
+      'form-redeem-team-key',
+      'auth-redeem-key-input',
+      'btn-redeem-team-key',
+      'auth-redeem-error',
       'auth-google-box',
       'btn-google-login',
       'auth-google-hint',
@@ -319,6 +334,7 @@
       comprador_cedula: row.comprador_cedula ? String(row.comprador_cedula).trim() : '',
       comprador_telefono: row.comprador_telefono ? String(row.comprador_telefono).trim() : '',
       referencia_pago: row.referencia_pago ? String(row.referencia_pago).trim() : '',
+      ticket_token: row.ticket_token ? String(row.ticket_token).trim() : '',
       updated_at: row.updated_at || new Date().toISOString(),
     };
   }
@@ -333,6 +349,7 @@
       comprador_cedula: '',
       comprador_telefono: '',
       referencia_pago: '',
+      ticket_token: '',
       updated_at: new Date().toISOString(),
     };
   }
@@ -363,23 +380,40 @@
 
   function applyRoleUI() {
     const rol = state.actor.rol;
-    document.body.classList.remove('role-admin', 'role-vendedor', 'role-public');
+    document.body.classList.remove('role-admin', 'role-vendedor', 'role-cliente', 'role-public');
     document.body.classList.add(`role-${rol}`);
 
     if (rol === Logic.ROLES.ADMIN) {
       dom['role-badge'].textContent = `Admin Principal (${state.actor.nombre})`;
       dom['btn-auth'].textContent = 'Mi Cuenta';
     } else if (rol === Logic.ROLES.VENDEDOR) {
-      dom['role-badge'].textContent = `Admin Lote (${state.actor.nombre})`;
+      dom['role-badge'].textContent = `Equipo (${state.actor.nombre})`;
+      dom['btn-auth'].textContent = 'Mi Cuenta';
+    } else if (rol === Logic.ROLES.CLIENTE) {
+      dom['role-badge'].textContent = `Cliente (${state.actor.nombre})`;
       dom['btn-auth'].textContent = 'Mi Cuenta';
     } else {
       dom['role-badge'].textContent = 'Vista Pública (Sin PII)';
-      dom['btn-auth'].textContent = 'Acceso Admin';
+      dom['btn-auth'].textContent = 'Iniciar sesión';
     }
 
-    dom['public-readonly-notice'].hidden = !(state.serviceOk && rol === Logic.ROLES.PUBLIC && !state.whatsappMode);
+    const showNotice = state.serviceOk && (rol === Logic.ROLES.PUBLIC || rol === Logic.ROLES.CLIENTE) && !state.whatsappMode;
+    dom['public-readonly-notice'].hidden = !showNotice;
+    if (dom['public-readonly-text'] && dom['btn-notice-login']) {
+      if (rol === Logic.ROLES.CLIENTE) {
+        dom['public-readonly-text'].textContent = `Hola ${state.actor.nombre}. Si perteneces al equipo, toca un número libre o entra en Mi Cuenta e ingresa la Clave de Equipo para vender.`;
+        dom['btn-notice-login'].textContent = 'Activar Clave de Equipo';
+      } else {
+        dom['public-readonly-text'].textContent = 'Tablero público en vivo. Inicia sesión libremente con Google; para vender números necesitarás tu Clave de Equipo.';
+        dom['btn-notice-login'].textContent = 'Iniciar sesión';
+      }
+    }
 
-    if (rol === Logic.ROLES.PUBLIC && state.activeTab !== 'grid') {
+    if (dom['admin-team-key-input'] && rol === Logic.ROLES.ADMIN && state.teamKey) {
+      dom['admin-team-key-input'].value = state.teamKey;
+    }
+
+    if ((rol === Logic.ROLES.PUBLIC || rol === Logic.ROLES.CLIENTE) && state.activeTab !== 'grid') {
       switchTab('grid');
     }
 
@@ -1503,6 +1537,7 @@
           'Cédula',
           'Tel. Comprador',
           'Referencia / Cobro',
+          'Token Ticket',
           'Actualizado',
         ]
       : ['Número', 'Lote', 'Estado', `Valor (${moneda})`];
@@ -1531,6 +1566,7 @@
           visible ? row.comprador_cedula || '' : '',
           visible ? row.comprador_telefono || '' : '',
           visible ? row.referencia_pago || '' : '',
+          visible ? row.ticket_token || '' : '',
           visible && row.updated_at ? formatDateTime(row.updated_at) : '',
         ]);
       }
@@ -1764,8 +1800,16 @@
       }
 
       const roleSpan = document.createElement('span');
-      roleSpan.className = 'log-badge log-badge--ASIGNACION_VENDEDOR';
-      roleSpan.textContent = inv.rol === Logic.ROLES.ADMIN ? 'Admin Principal' : 'Admin Lote';
+      if (inv.rol === Logic.ROLES.ADMIN) {
+        roleSpan.className = 'log-badge log-badge--ASIGNACION_VENDEDOR';
+        roleSpan.textContent = 'Admin Principal';
+      } else if (inv.rol === Logic.ROLES.CLIENTE) {
+        roleSpan.className = 'provider-badge role-badge--cliente';
+        roleSpan.textContent = 'Cliente (Sin clave)';
+      } else {
+        roleSpan.className = 'log-badge log-badge--ASIGNACION_VENDEDOR';
+        roleSpan.textContent = 'Equipo / Vendedor';
+      }
 
       badgesRow.append(providerBadge, roleSpan);
 
@@ -1822,12 +1866,22 @@
         delBtn.addEventListener('click', () => revokeInvite(inv.email));
         actions.appendChild(delBtn);
       } else if (inv.user_id && inv.user_id !== state.actor.user_id) {
+        if (inv.rol === Logic.ROLES.CLIENTE || inv.rol === Logic.ROLES.VENDEDOR) {
+          const nextRol = inv.rol === Logic.ROLES.CLIENTE ? Logic.ROLES.VENDEDOR : Logic.ROLES.CLIENTE;
+          const rolBtn = document.createElement('button');
+          rolBtn.type = 'button';
+          rolBtn.className = nextRol === Logic.ROLES.VENDEDOR ? 'btn btn-soft btn-sm' : 'btn btn-outline-dark btn-sm';
+          rolBtn.textContent = nextRol === Logic.ROLES.VENDEDOR ? 'Hacer Vendedor' : 'Pasar a Cliente';
+          rolBtn.addEventListener('click', () => updateDomainUser(inv.user_id, inv.nombre, { rol: nextRol }, rolBtn));
+          actions.appendChild(rolBtn);
+        }
+
         const isCurrentlyActive = inv.activo !== false;
         const toggleBtn = document.createElement('button');
         toggleBtn.type = 'button';
         toggleBtn.className = isCurrentlyActive ? 'btn btn-danger-outline btn-sm' : 'btn btn-pine btn-sm';
         toggleBtn.textContent = isCurrentlyActive ? 'Desactivar' : 'Reactivar';
-        toggleBtn.addEventListener('click', () => toggleUserActive(inv.user_id, inv.nombre, !isCurrentlyActive, toggleBtn));
+        toggleBtn.addEventListener('click', () => updateDomainUser(inv.user_id, inv.nombre, { activo: !isCurrentlyActive }, toggleBtn));
         actions.appendChild(toggleBtn);
       } else if (inv.user_id === state.actor.user_id) {
         const selfNote = document.createElement('span');
@@ -1844,23 +1898,32 @@
     }
   }
 
-  async function toggleUserActive(userId, nombre, nextActive, btn) {
+  async function updateDomainUser(userId, nombre, patchBody, btn) {
     if (!Logic.canAssignBlocks(state.actor)) return;
     if (btn) btn.disabled = true;
     try {
       const res = await apiFetch(`/api/usuarios/${encodeURIComponent(userId)}`, {
         method: 'PATCH',
-        body: { activo: nextActive },
+        body: patchBody,
       });
       if (!res.ok) {
         showToast(res.data?.error || 'No se pudo actualizar la cuenta.', 'error');
         return;
       }
       await syncBootstrap();
-      showToast(
-        nextActive ? `Acceso reactivado para ${nombre}.` : `Cuenta de ${nombre} desactivada.`,
-        nextActive ? 'success' : 'info'
-      );
+      if (typeof patchBody.rol === 'string') {
+        showToast(
+          patchBody.rol === Logic.ROLES.VENDEDOR
+            ? `${nombre} ahora forma parte del Equipo / Vendedor.`
+            : `${nombre} pasó a rol Cliente.`,
+          'success'
+        );
+      } else {
+        showToast(
+          patchBody.activo ? `Acceso reactivado para ${nombre}.` : `Cuenta de ${nombre} desactivada.`,
+          patchBody.activo ? 'success' : 'info'
+        );
+      }
     } catch {
       showToast('Error de red al actualizar la cuenta.', 'error');
     } finally {
@@ -1930,6 +1993,7 @@
       if (!res.ok) {
         state.serviceOk = false;
         state.googleEnabled = false;
+        state.teamKey = '';
         state.actor = { rol: Logic.ROLES.PUBLIC, nombre: 'Público', email: null, user_id: null };
         state.lotes.clear();
         state.logs = [];
@@ -1945,6 +2009,7 @@
 
       state.serviceOk = true;
       state.googleEnabled = Boolean(res.data.googleEnabled);
+      state.teamKey = typeof res.data.teamKey === 'string' ? res.data.teamKey : '';
       dom['service-banner'].hidden = true;
       state.actor = res.data.actor || { rol: Logic.ROLES.PUBLIC, nombre: 'Público', email: null, user_id: null };
       state.hayAdmin = Boolean(res.data.hayAdmin);
@@ -1975,6 +2040,7 @@
     } catch {
       state.serviceOk = false;
       state.googleEnabled = false;
+      state.teamKey = '';
       state.actor = { rol: Logic.ROLES.PUBLIC, nombre: 'Público', email: null, user_id: null };
       state.lotes.clear();
       dom['service-banner-msg'].textContent = 'No se pudo contactar al servidor seguro.';
@@ -2006,12 +2072,18 @@
 
     if (isSignedIn) {
       dom['auth-session-summary'].textContent = `Sesión activa: ${state.actor.nombre} (${state.actor.email}) · Rol ${state.actor.rol.toUpperCase()}`;
+      if (dom['form-redeem-team-key']) {
+        const isCliente = state.actor.rol === Logic.ROLES.CLIENTE;
+        dom['form-redeem-team-key'].hidden = !isCliente;
+        if (dom['auth-redeem-error']) dom['auth-redeem-error'].hidden = true;
+        if (dom['auth-redeem-key-input']) dom['auth-redeem-key-input'].value = '';
+      }
     } else if (dom['btn-google-login'] && dom['auth-google-hint']) {
       if (state.googleEnabled) {
         dom['btn-google-login'].classList.remove('is-disabled');
         dom['btn-google-login'].removeAttribute('aria-disabled');
         dom['btn-google-login'].href = '/api/auth/google';
-        dom['auth-google-hint'].textContent = 'Solo ingresan cuentas previamente autorizadas en tu dominio.';
+        dom['auth-google-hint'].textContent = 'Inicia sesión libremente con tu cuenta de Google en 1 clic.';
       } else {
         dom['btn-google-login'].classList.add('is-disabled');
         dom['btn-google-login'].setAttribute('aria-disabled', 'true');
@@ -2031,7 +2103,7 @@
     dom['auth-nombre'].required = isSignup;
     dom['btn-submit-auth'].textContent = isSignup
       ? state.hayAdmin
-        ? 'Activar cuenta de lote'
+        ? 'Crear mi cuenta'
         : 'Crear Admin Principal'
       : 'Entrar';
   }
@@ -2091,9 +2163,15 @@
     const row = state.numbers.get(numero);
     if (!row) return;
 
+    const isCliente = state.actor.rol === Logic.ROLES.CLIENTE;
+    const isClienteLibre = isCliente && row.estado === 'libre';
     const perm = Logic.canEditNumber(row, state.actor);
-    if (!perm.allowed) {
-      showToast(perm.reason, 'warning');
+
+    if (!perm.allowed && !isClienteLibre) {
+      showToast(
+        isCliente ? 'Solo tu equipo autorizado puede ver o editar números ocupados.' : perm.reason,
+        'warning'
+      );
       if (state.actor.rol === Logic.ROLES.PUBLIC) openAuthModal();
       return;
     }
@@ -2105,11 +2183,23 @@
     dom['numero-conflict-alert'].hidden = true;
     dom['numero-conflict-alert'].textContent = '';
 
-    const isSeller = state.actor.rol === Logic.ROLES.VENDEDOR;
-    const isPaidLocked = isSeller && row.estado === 'pagado';
+    if (dom['numero-team-key-wrap'] && dom['edit-clave-equipo']) {
+      dom['numero-team-key-wrap'].hidden = !isClienteLibre;
+      dom['edit-clave-equipo'].value = '';
+      dom['edit-clave-equipo'].required = isClienteLibre;
+    }
+
+    if (dom['numero-ticket-token-box'] && dom['numero-ticket-token-value']) {
+      dom['numero-ticket-token-box'].hidden = !row.ticket_token;
+      dom['numero-ticket-token-value'].textContent = row.ticket_token || '';
+    }
+
+    const isSeller = state.actor.rol === Logic.ROLES.VENDEDOR || isClienteLibre;
+    const isPaidLocked = state.actor.rol === Logic.ROLES.VENDEDOR && row.estado === 'pagado';
+    const defaultEstado = isClienteLibre ? 'apartado' : row.estado;
 
     dom['form-numero'].querySelectorAll('input[name="edit-estado"]').forEach((r) => {
-      r.checked = r.value === row.estado;
+      r.checked = r.value === defaultEstado;
       r.disabled = isPaidLocked && r.value !== 'pagado';
     });
 
@@ -2122,6 +2212,7 @@
     dom['edit-referencia'].value = row.referencia_pago;
     dom['edit-updated-at'].textContent = `Última actualización: ${formatDateTime(row.updated_at)}`;
 
+    dom['btn-liberar-numero'].hidden = isClienteLibre;
     dom['btn-liberar-numero'].disabled = isPaidLocked;
     dom['btn-liberar-numero'].title = isPaidLocked
       ? 'Solo el administrador puede liberar un número pagado'
@@ -2179,6 +2270,15 @@
     const snapshot = state.editingSnapshot;
     if (!numero || !snapshot) return;
 
+    const isCliente = state.actor.rol === Logic.ROLES.CLIENTE;
+    const claveEquipo = isCliente ? dom['edit-clave-equipo']?.value?.trim() || '' : '';
+    if (isCliente && claveEquipo.length < 4) {
+      dom['numero-conflict-alert'].textContent = 'Ingresa la Clave de Equipo (mínimo 4 caracteres) para vender o apartar este número.';
+      dom['numero-conflict-alert'].hidden = false;
+      dom['edit-clave-equipo']?.focus();
+      return;
+    }
+
     const input = {
       estado: getSelectedModalEstado(),
       vendedor: dom['edit-vendedor'].value,
@@ -2189,9 +2289,13 @@
       referencia_pago: dom['edit-referencia'].value,
       expectedEstado: snapshot.estado,
       expectedUpdatedAt: snapshot.updated_at,
+      ...(isCliente ? { clave_equipo: claveEquipo } : {}),
     };
 
-    const validation = Logic.validateNumberUpdate(input, snapshot, state.actor);
+    const validationActor = isCliente
+      ? { ...state.actor, rol: Logic.ROLES.VENDEDOR }
+      : state.actor;
+    const validation = Logic.validateNumberUpdate(input, snapshot, validationActor);
     if (!validation.ok) {
       dom['numero-conflict-alert'].textContent = validation.errors.join(' ');
       dom['numero-conflict-alert'].hidden = false;
@@ -2223,13 +2327,19 @@
         return;
       }
 
+      if (res.data?.actor && res.data.actor.rol !== state.actor.rol) {
+        state.actor = res.data.actor;
+        applyRoleUI();
+      }
+
       const updated = normalizeRecord(res.data.row);
       state.numbers.set(numero, updated);
       updateTileDOM(numero);
       refreshStatsAndSellers();
       applyFilters();
       dom['modal-numero'].close('saved');
-      showToast(`Número ${numero} actualizado a "${updated.estado}".`, 'success');
+      const tokenNote = updated.ticket_token ? ` · Token: ${updated.ticket_token}` : '';
+      showToast(`Número ${numero} actualizado a "${updated.estado}"${tokenNote}.`, 'success');
       syncBootstrap({ quiet: true });
     } catch {
       dom['numero-conflict-alert'].textContent = 'Error de red al guardar los cambios.';
@@ -2567,7 +2677,8 @@
     dom['whatsapp-toolbar'].hidden = !enabled;
     dom['wa-summary-strip'].hidden = !enabled;
     dom['wa-restore-hint'].hidden = true;
-    dom['public-readonly-notice'].hidden = enabled || !state.serviceOk || state.actor.rol !== Logic.ROLES.PUBLIC;
+    const showNoticeRole = state.actor.rol === Logic.ROLES.PUBLIC || state.actor.rol === Logic.ROLES.CLIENTE;
+    dom['public-readonly-notice'].hidden = enabled || !state.serviceOk || !showNoticeRole;
 
     if (enabled) {
       switchTab('grid');
@@ -2751,7 +2862,7 @@
      NAVEGACIÓN Y EVENTOS
      ======================================================================== */
   function switchTab(tab) {
-    if (tab !== 'grid' && state.actor.rol === Logic.ROLES.PUBLIC) tab = 'grid';
+    if (tab !== 'grid' && (state.actor.rol === Logic.ROLES.PUBLIC || state.actor.rol === Logic.ROLES.CLIENTE)) tab = 'grid';
     state.activeTab = tab;
     dom['tab-grid'].classList.toggle('is-active', tab === 'grid');
     dom['tab-grid'].setAttribute('aria-selected', String(tab === 'grid'));
@@ -2925,6 +3036,7 @@
       const cedula = dom['edit-comprador-cedula'].value.trim();
       const vendedor = dom['edit-vendedor'].value.trim() || 'Organización';
       const ref = dom['edit-referencia'].value.trim();
+      const token = state.editingSnapshot?.ticket_token || '';
       const text = [
         `🎄 *${state.config.titulo}*`,
         `🎟️ *Número:* ${num}`,
@@ -2933,6 +3045,7 @@
         cedula ? `🪪 *Cédula:* ${cedula}` : null,
         `🤝 *Encargada:* ${vendedor}`,
         ref ? `💳 *Referencia:* ${ref}` : null,
+        token ? `🔑 *Token Ticket:* ${token}` : null,
         `💵 *Valor:* ${formatMoney(state.config.precioTicket)} USD`,
       ]
         .filter(Boolean)
@@ -2990,6 +3103,79 @@
 
     dom['form-bloque'].addEventListener('submit', submitBlockForm);
     dom['form-invitar'].addEventListener('submit', submitInviteForm);
+
+    if (dom['form-redeem-team-key']) {
+      dom['form-redeem-team-key'].addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!dom['form-redeem-team-key'].reportValidity()) return;
+        const clave = dom['auth-redeem-key-input']?.value?.trim() || '';
+        dom['auth-redeem-error'].hidden = true;
+        dom['btn-redeem-team-key'].disabled = true;
+        try {
+          const res = await apiFetch('/api/auth/clave-equipo', {
+            method: 'POST',
+            body: { clave },
+          });
+          if (!res.ok) {
+            dom['auth-redeem-error'].textContent = res.data?.error || 'Clave de equipo incorrecta.';
+            dom['auth-redeem-error'].hidden = false;
+            return;
+          }
+          dom['modal-auth'].close('team-key');
+          await syncBootstrap();
+          showToast('¡Clave aceptada! Ya puedes vender y apartar números del equipo.', 'success');
+        } catch {
+          dom['auth-redeem-error'].textContent = 'Error de red validando la clave.';
+          dom['auth-redeem-error'].hidden = false;
+        } finally {
+          dom['btn-redeem-team-key'].disabled = false;
+        }
+      });
+    }
+
+    if (dom['form-team-key']) {
+      dom['form-team-key'].addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!dom['form-team-key'].reportValidity()) return;
+        const clave = dom['admin-team-key-input']?.value?.trim() || '';
+        dom['btn-save-team-key'].disabled = true;
+        try {
+          const res = await apiFetch('/api/config/clave-equipo', {
+            method: 'PUT',
+            body: { clave },
+          });
+          if (!res.ok) {
+            showToast(res.data?.error || 'No se pudo actualizar la clave.', 'error');
+            return;
+          }
+          state.teamKey = res.data?.teamKey || clave;
+          dom['admin-team-key-input'].value = state.teamKey;
+          showToast(`Clave de Equipo actualizada (${state.teamKey}).`, 'success');
+        } catch {
+          showToast('Error de red al guardar la Clave de Equipo.', 'error');
+        } finally {
+          dom['btn-save-team-key'].disabled = false;
+        }
+      });
+    }
+
+    if (dom['btn-copy-team-key']) {
+      dom['btn-copy-team-key'].addEventListener('click', () => {
+        const val = dom['admin-team-key-input']?.value?.trim() || state.teamKey;
+        if (!val) return;
+        copyText(val).then(() => showToast('Clave de Equipo copiada.', 'success'));
+      });
+    }
+
+    if (dom['btn-gen-team-key']) {
+      dom['btn-gen-team-key'].addEventListener('click', () => {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        const arr = new Uint32Array(4);
+        crypto.getRandomValues(arr);
+        const suffix = [...arr].map((n) => chars[n % chars.length]).join('');
+        dom['admin-team-key-input'].value = `RIFA-${suffix}`;
+      });
+    }
 
     dom['logs-search'].addEventListener('input', (e) => {
       state.logFilters.search = e.target.value;

@@ -1972,8 +1972,57 @@ body.whatsapp-mode.wa-highlight-free .num-tile[data-estado="libre"] {
    ========================================================================== */
 body.role-public [data-staff-only],
 body.role-public [data-admin-only],
+body.role-cliente [data-staff-only],
+body.role-cliente [data-admin-only],
 body.role-vendedor [data-admin-only] {
   display: none !important;
+}
+
+.footer-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.footer-links a {
+  color: var(--rojo-profundo);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.team-key-box {
+  padding: 0.78rem 0.9rem;
+  border-radius: var(--radio-sm);
+  background-color: var(--oro-papel);
+  border: 1.5px solid var(--oro);
+}
+
+.ticket-token-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: var(--radio-sm);
+  background-color: var(--verde-papel);
+  border: 1px solid var(--verde-borde);
+  color: var(--verde-pino);
+  font-size: 0.82rem;
+}
+
+.ticket-token-banner strong {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  letter-spacing: 0.04em;
+}
+
+.role-badge--cliente {
+  background-color: #e0f2fe;
+  border: 1px solid #bae6fd;
+  color: #075985;
 }
 
 .field input[readonly] {
@@ -2386,9 +2435,7 @@ body.role-vendedor [data-admin-only] {
 
 .auth-session-box {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 0.75rem;
   padding: 0.85rem 1rem;
   border-radius: var(--radio-sm);
@@ -2399,8 +2446,30 @@ body.role-vendedor [data-admin-only] {
   font-weight: 600;
 }
 
+.auth-session-box__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
 .auth-session-box p {
   margin: 0;
+}
+
+.team-key-redeem-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--verde-borde);
+}
+
+.team-key-redeem-form label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--tinta);
 }
 
 /* ==========================================================================
@@ -2709,6 +2778,8 @@ body.role-vendedor [data-admin-only] {
   .centena-block,
   .panel-card,
   .lotes-stat-chip,
+  .team-key-box,
+  .ticket-token-banner,
   dialog {
     border-color: CanvasText;
     outline-color: CanvasText;
