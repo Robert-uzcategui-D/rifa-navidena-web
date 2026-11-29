@@ -80,6 +80,115 @@
       </p>
     </header>
 
+    <!-- VITRINA SEMÁNTICA DEL AFICHE OFICIAL -->
+    <section
+      id="combo-showcase"
+      class="combo-showcase"
+      aria-labelledby="combo-showcase-heading"
+      data-management-only
+      itemscope
+      itemtype="https://schema.org/Offer"
+    >
+      <figure class="combo-poster-figure">
+        <button
+          type="button"
+          id="btn-flyer-thumb"
+          class="combo-poster-btn"
+          aria-label="Ampliar afiche oficial del Gran Combo Navideño"
+        >
+          <img
+            src="combo-navideno.jpg"
+            width="768"
+            height="1024"
+            fetchpriority="high"
+            decoding="async"
+            class="combo-poster-img"
+            itemprop="image"
+            alt="Afiche oficial Gran Combo Navideño Venga un Abrazo: 1 Cocina 4 hornillas, 2 Lavadora doble tina, 3 Aire de ventana o Split 12.000 BTU 110V, 4 Licuadora, 5 Olla de presión y 6 Cafetera eléctrica."
+          >
+        </button>
+        <figcaption class="combo-poster-caption">
+          Afiche oficial · <strong>Venga un Abrazo, Llegó la Navidad</strong> · Toca la imagen para ampliar
+        </figcaption>
+      </figure>
+
+      <div class="combo-semantic-copy">
+        <span class="combo-eyebrow">Venga un Abrazo · Serie de Entrada · 6 en 1</span>
+        <h2 id="combo-showcase-heading" class="combo-showcase-title" itemprop="name">
+          ¡Gran Combo Navideño! · 6 Artículos Indispensables
+        </h2>
+        <p class="combo-showcase-lead" itemprop="description">
+          Todo lo que tu hogar necesita en estas fiestas. Los <strong>6 electrodomésticos en un solo combo</strong> por solo <strong>$5 USD</strong> el número del talonario oficial (<code>000</code>–<code>999</code>).
+        </p>
+
+        <ol class="combo-semantic-list" aria-label="Detalle semántico de los 6 artículos del combo">
+          <li class="combo-semantic-item">
+            <span class="combo-item-num" aria-hidden="true">01</span>
+            <div class="combo-item-text">
+              <strong itemprop="itemOffered">Cocina 4 hornillas</strong>
+              <span>Horno integrado y cubierta metálica</span>
+            </div>
+          </li>
+          <li class="combo-semantic-item">
+            <span class="combo-item-num" aria-hidden="true">02</span>
+            <div class="combo-item-text">
+              <strong itemprop="itemOffered">Lavadora doble tina</strong>
+              <span>Lavado y centrifugado independiente</span>
+            </div>
+          </li>
+          <li class="combo-semantic-item">
+            <span class="combo-item-num" aria-hidden="true">03</span>
+            <div class="combo-item-text">
+              <strong itemprop="itemOffered">Aire de ventana o Split</strong>
+              <span>12.000 BTU / 110V (opción a elegir)</span>
+            </div>
+          </li>
+          <li class="combo-semantic-item">
+            <span class="combo-item-num" aria-hidden="true">04</span>
+            <div class="combo-item-text">
+              <strong itemprop="itemOffered">Licuadora</strong>
+              <span>Vaso de vidrio y base metálica</span>
+            </div>
+          </li>
+          <li class="combo-semantic-item">
+            <span class="combo-item-num" aria-hidden="true">05</span>
+            <div class="combo-item-text">
+              <strong itemprop="itemOffered">Olla de presión</strong>
+              <span>Cierre hermético de seguridad</span>
+            </div>
+          </li>
+          <li class="combo-semantic-item">
+            <span class="combo-item-num" aria-hidden="true">06</span>
+            <div class="combo-item-text">
+              <strong itemprop="itemOffered">Cafetera eléctrica</strong>
+              <span>Jarra de vidrio incluida</span>
+            </div>
+          </li>
+        </ol>
+
+        <div class="combo-showcase-footer">
+          <dl class="combo-meta-dl">
+            <div>
+              <dt>Premio</dt>
+              <dd>6 artículos en 1 solo combo</dd>
+            </div>
+            <div>
+              <dt>Talonario</dt>
+              <dd>1,000 números (000–999)</dd>
+            </div>
+            <div>
+              <dt>Valor ticket</dt>
+              <dd>
+                <meta itemprop="priceCurrency" content="USD">
+                <span itemprop="price" content="5">$5 USD</span>
+              </dd>
+            </div>
+          </dl>
+          <button type="button" id="btn-open-flyer" class="btn btn-outline-dark btn-sm">Ver afiche completo</button>
+        </div>
+      </div>
+    </section>
+
     <div id="public-readonly-notice" class="public-notice" hidden data-management-only>
       <span id="public-readonly-text">Tablero público en vivo. Inicia sesión libremente con Google; para vender números necesitarás tu Clave de Equipo.</span>
       <button type="button" id="btn-notice-login" class="btn btn-pine btn-sm">Iniciar sesión</button>
@@ -1169,6 +1278,30 @@
           <button type="submit" id="btn-submit-lote-pago" class="btn btn-pine">Guardar liquidación del lote</button>
         </footer>
       </form>
+    </div>
+  </dialog>
+
+  <!-- MODAL 6: AFICHE OFICIAL AMPLIADO -->
+  <dialog id="modal-flyer" class="dialog-flyer" closedby="any" aria-labelledby="modal-flyer-title">
+    <div class="dialog-shell">
+      <header class="dialog-header">
+        <div>
+          <span class="dialog-eyebrow">Venga un Abrazo · Llegó la Navidad</span>
+          <h1 id="modal-flyer-title" class="dialog-title">Afiche Oficial · ¡Gran Combo Navideño!</h1>
+        </div>
+        <button type="button" class="dialog-close" data-close-dialog="modal-flyer" aria-label="Cerrar afiche">✕</button>
+      </header>
+      <div class="dialog-body dialog-flyer__body">
+        <img
+          src="combo-navideno.jpg"
+          width="768"
+          height="1024"
+          loading="lazy"
+          decoding="async"
+          class="dialog-flyer__img"
+          alt="Afiche oficial ampliado del Gran Combo Navideño con los 6 electrodomésticos incluidos."
+        >
+      </div>
     </div>
   </dialog>
 

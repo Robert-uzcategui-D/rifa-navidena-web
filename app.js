@@ -15,16 +15,16 @@
 
   const DEFAULT_CONFIG = {
     titulo: 'Gran Rifa Navideña · Combo para tu Hogar',
-    subtitulo: 'Electrodomésticos Damasco · 1,000 Números (000 al 999)',
+    subtitulo: 'Venga un Abrazo · 1,000 Números (000 al 999)',
     precioTicket: 5,
     moneda: '$',
     premios: [
       'Cocina 4 hornillas',
-      'Lavadora semi automática',
-      'Nevera semi escarchada',
+      'Lavadora doble tina',
+      'Aire de ventana o Split 12.000 BTU / 110V',
       'Licuadora',
-      'Olla a presión',
-      'Cafetera',
+      'Olla de presión',
+      'Cafetera eléctrica',
     ],
   };
 
@@ -108,6 +108,9 @@
       'btn-export-xlsx-lotes',
       'btn-export-xlsx-logs',
       'btn-toggle-snow',
+      'btn-flyer-thumb',
+      'btn-open-flyer',
+      'modal-flyer',
       'wa-restore-hint',
       'wa-summary-strip',
       'wa-free-count',
@@ -292,12 +295,20 @@
       const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
       if (!raw) return structuredClone(DEFAULT_CONFIG);
       const parsed = JSON.parse(raw);
+      const rawPremios = Array.isArray(parsed.premios) && parsed.premios.length ? parsed.premios : [...DEFAULT_CONFIG.premios];
+      const isLegacyDefaultPrizes =
+        rawPremios.length === 6 &&
+        rawPremios[1] === 'Lavadora semi automática' &&
+        rawPremios[2] === 'Nevera semi escarchada';
       return {
         titulo: typeof parsed.titulo === 'string' && parsed.titulo.trim() ? parsed.titulo.trim() : DEFAULT_CONFIG.titulo,
-        subtitulo: typeof parsed.subtitulo === 'string' ? parsed.subtitulo.trim() : DEFAULT_CONFIG.subtitulo,
+        subtitulo:
+          typeof parsed.subtitulo === 'string' && parsed.subtitulo !== 'Electrodomésticos Damasco · 1,000 Números (000 al 999)'
+            ? parsed.subtitulo.trim()
+            : DEFAULT_CONFIG.subtitulo,
         precioTicket: Number(parsed.precioTicket) > 0 ? Number(parsed.precioTicket) : DEFAULT_CONFIG.precioTicket,
         moneda: typeof parsed.moneda === 'string' && parsed.moneda.trim() ? parsed.moneda.trim() : DEFAULT_CONFIG.moneda,
-        premios: Array.isArray(parsed.premios) && parsed.premios.length ? parsed.premios : [...DEFAULT_CONFIG.premios],
+        premios: isLegacyDefaultPrizes ? [...DEFAULT_CONFIG.premios] : rawPremios,
       };
     } catch {
       return structuredClone(DEFAULT_CONFIG);
@@ -3189,6 +3200,12 @@
     if (dom['btn-export-xlsx']) dom['btn-export-xlsx'].addEventListener('click', exportRifaXlsx);
     if (dom['btn-export-xlsx-lotes']) dom['btn-export-xlsx-lotes'].addEventListener('click', exportRifaXlsx);
     if (dom['btn-export-xlsx-logs']) dom['btn-export-xlsx-logs'].addEventListener('click', exportRifaXlsx);
+
+    const openFlyerModal = () => {
+      if (dom['modal-flyer']) dom['modal-flyer'].showModal();
+    };
+    if (dom['btn-flyer-thumb']) dom['btn-flyer-thumb'].addEventListener('click', openFlyerModal);
+    if (dom['btn-open-flyer']) dom['btn-open-flyer'].addEventListener('click', openFlyerModal);
 
     dom['form-config'].addEventListener('submit', (e) => {
       e.preventDefault();
