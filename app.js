@@ -21,7 +21,7 @@
     premios: [
       '1er Premio (9:00 am): Lavadora semi doble tina 13 kg, Cocina 4 hornillas, Freezer 100 Lts y Aire AC 12.000 BTU',
       '2do Premio (11:00 am): Aire AC 12.000 BTU',
-      '3er Premio (1:00 pm): TV 32"',
+      '3er Premio (1:00 pm): Televisor LED 40" Smart TV',
     ],
   };
 
@@ -298,7 +298,8 @@
         (rawPremios.length === 6 &&
           rawPremios[0] === 'Cocina 4 hornillas' &&
           rawPremios[1] === 'Lavadora doble tina' &&
-          rawPremios[5] === 'Cafetera eléctrica');
+          rawPremios[5] === 'Cafetera eléctrica') ||
+        (rawPremios.length === 3 && rawPremios[2] === '3er Premio (1:00 pm): TV 32"');
       const isLegacySubtitle =
         parsed.subtitulo === 'Electrodomésticos Damasco · 1,000 Números (000 al 999)' ||
         parsed.subtitulo === 'Venga un Abrazo · 1,000 Números (000 al 999)';
