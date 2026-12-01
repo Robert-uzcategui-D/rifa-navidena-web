@@ -16,12 +16,12 @@
   const DEFAULT_CONFIG = {
     titulo: 'Gran Rifa Navideña · Combo para tu Hogar',
     subtitulo: 'Sorteo 16 DIC · Chance A (9:00 am, 11:00 am y 1:00 pm) · 3 Lugares Ganadores',
-    precioTicket: 10,
+    precioTicket: 5,
     moneda: '$',
     premios: [
-      '1er Premio (9:00 am): Lavadora semi doble tina 13 kg, Cocina 4 hornillas, Freezer 100 Lts y Aire AC 12.000 BTU',
-      '2do Premio (11:00 am): Aire AC 12.000 BTU',
-      '3er Premio (1:00 pm): Televisor LED 40" Smart TV',
+      '1er Premio (9:00 am): Cocina 4 Hornillas, TV LED 32" y Lavadora Doble Tina',
+      '2do Premio (11:00 am): Aire Acondicionado de Ventana 12.000 BTU (110V)',
+      '3er Premio (1:00 pm): Televisor LED 32"',
     ],
   };
 
@@ -299,7 +299,9 @@
           rawPremios[0] === 'Cocina 4 hornillas' &&
           rawPremios[1] === 'Lavadora doble tina' &&
           rawPremios[5] === 'Cafetera eléctrica') ||
-        (rawPremios.length === 3 && rawPremios[2] === '3er Premio (1:00 pm): TV 32"');
+        (rawPremios.length === 3 &&
+          (rawPremios[2] === '3er Premio (1:00 pm): TV 32"' ||
+            rawPremios[2] === '3er Premio (1:00 pm): Televisor LED 40" Smart TV'));
       const isLegacySubtitle =
         parsed.subtitulo === 'Electrodomésticos Damasco · 1,000 Números (000 al 999)' ||
         parsed.subtitulo === 'Venga un Abrazo · 1,000 Números (000 al 999)';
@@ -310,7 +312,7 @@
             ? parsed.subtitulo.trim()
             : DEFAULT_CONFIG.subtitulo,
         precioTicket:
-          Number(parsed.precioTicket) > 0 && Number(parsed.precioTicket) !== 5
+          Number(parsed.precioTicket) > 0 && Number(parsed.precioTicket) !== 10
             ? Number(parsed.precioTicket)
             : DEFAULT_CONFIG.precioTicket,
         moneda: typeof parsed.moneda === 'string' && parsed.moneda.trim() ? parsed.moneda.trim() : DEFAULT_CONFIG.moneda,
