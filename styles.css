@@ -324,7 +324,7 @@ body {
   text-wrap: pretty;
 }
 
-/* Manifiesto numerado 01–06 sobre rojo Navidad */
+/* Manifiesto numerado de lugares ganadores sobre rojo Navidad */
 .prizes-list {
   list-style: none;
   counter-reset: prize;
@@ -332,8 +332,8 @@ body {
   padding: 0.78rem 0 0;
   border-top: 1px solid rgba(232, 185, 72, 0.32);
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.4rem 1.45rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
 }
 
 .prizes-list li {
@@ -1268,6 +1268,11 @@ a:focus-visible {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.55rem 0.85rem;
+}
+
+.combo-semantic-list--places {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
 }
 
 .combo-semantic-item {

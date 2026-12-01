@@ -6,25 +6,22 @@
   'use strict';
 
   const POPOVER_POLYFILL_URL = 'https://cdn.jsdelivr.net/npm/@oddbird/popover-polyfill@0.6.1/dist/popover.min.js';
-  const REMOTE_PORTAL_ORIGIN = 'https://rifa-navidena-five.vercel.app';
-  const IS_STATIC_SHOWCASE = window.location.hostname.endsWith('.github.io');
   const CONFIG_STORAGE_KEY = 'rifa_navidena_config_v1';
   const SYNC_INTERVAL_MS = 8000;
 
   const Logic = window.RifaLogic;
+  const REMOTE_PORTAL_ORIGIN = 'https://rifa-navidena-five.vercel.app';
+  const IS_STATIC_SHOWCASE = true;
 
   const DEFAULT_CONFIG = {
     titulo: 'Gran Rifa Navideña · Combo para tu Hogar',
-    subtitulo: 'Venga un Abrazo · 1,000 Números (000 al 999)',
+    subtitulo: 'Sorteo 16 DIC · Chance A (9:00 am, 11:00 am y 1:00 pm) · 3 Lugares Ganadores',
     precioTicket: 5,
     moneda: '$',
     premios: [
-      'Cocina 4 hornillas',
-      'Lavadora doble tina',
-      'Aire de ventana o Split 12.000 BTU / 110V',
-      'Licuadora',
-      'Olla de presión',
-      'Cafetera eléctrica',
+      '1er Premio (9:00 am): Lavadora semi doble tina 13 kg, Cocina 4 hornillas, Freezer 100 Lts y Aire AC 12.000 BTU',
+      '2do Premio (11:00 am): Aire AC 12.000 BTU',
+      '3er Premio (1:00 pm): TV 32"',
     ],
   };
 
@@ -269,18 +266,16 @@
      UTILIDADES Y TRANSPORTE SEGURO BFF (/api/*)
      ======================================================================== */
   async function apiFetch(path, options = {}) {
-    const url = IS_STATIC_SHOWCASE ? `${REMOTE_PORTAL_ORIGIN}${path}` : path;
-    const fetchOpts = {
-      method: options.method || 'GET',
-      credentials: IS_STATIC_SHOWCASE ? 'omit' : 'same-origin',
-      headers: {
-        ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-        ...(options.headers || {}),
-      },
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-    };
-
-    const res = await fetch(url, fetchOpts);
+    const method = String(options.method || 'GET').toUpperCase();
+    if (method !== 'GET' || !path.startsWith('/api/bootstrap')) {
+      return { ok: false, status: 403, data: { error: 'Modo vitrina pública: inicia sesión en el portal principal.' } };
+    }
+    const targetUrl = `${REMOTE_PORTAL_ORIGIN}${path}`;
+    const res = await fetch(targetUrl, {
+      method: 'GET',
+      credentials: 'omit',
+      headers: { Accept: 'application/json' },
+    });
     let data = null;
     try {
       data = await res.json();
@@ -297,13 +292,20 @@
       const parsed = JSON.parse(raw);
       const rawPremios = Array.isArray(parsed.premios) && parsed.premios.length ? parsed.premios : [...DEFAULT_CONFIG.premios];
       const isLegacyDefaultPrizes =
-        rawPremios.length === 6 &&
-        rawPremios[1] === 'Lavadora semi automática' &&
-        rawPremios[2] === 'Nevera semi escarchada';
+        (rawPremios.length === 6 &&
+          rawPremios[1] === 'Lavadora semi automática' &&
+          rawPremios[2] === 'Nevera semi escarchada') ||
+        (rawPremios.length === 6 &&
+          rawPremios[0] === 'Cocina 4 hornillas' &&
+          rawPremios[1] === 'Lavadora doble tina' &&
+          rawPremios[5] === 'Cafetera eléctrica');
+      const isLegacySubtitle =
+        parsed.subtitulo === 'Electrodomésticos Damasco · 1,000 Números (000 al 999)' ||
+        parsed.subtitulo === 'Venga un Abrazo · 1,000 Números (000 al 999)';
       return {
         titulo: typeof parsed.titulo === 'string' && parsed.titulo.trim() ? parsed.titulo.trim() : DEFAULT_CONFIG.titulo,
         subtitulo:
-          typeof parsed.subtitulo === 'string' && parsed.subtitulo !== 'Electrodomésticos Damasco · 1,000 Números (000 al 999)'
+          typeof parsed.subtitulo === 'string' && !isLegacySubtitle
             ? parsed.subtitulo.trim()
             : DEFAULT_CONFIG.subtitulo,
         precioTicket: Number(parsed.precioTicket) > 0 ? Number(parsed.precioTicket) : DEFAULT_CONFIG.precioTicket,
@@ -2067,44 +2069,10 @@
      ======================================================================== */
   function openAuthModal() {
     if (IS_STATIC_SHOWCASE) {
-      window.location.href = `${REMOTE_PORTAL_ORIGIN}/?open_auth=1`;
+      window.location.assign(`${REMOTE_PORTAL_ORIGIN}/?open_auth=1`);
       return;
     }
-
-    dom['auth-error-box'].hidden = true;
-    dom['auth-error-box'].textContent = '';
-
-    const isSignedIn = state.actor.rol !== Logic.ROLES.PUBLIC;
-    dom['auth-session-box'].hidden = !isSignedIn;
-    if (dom['auth-google-box']) {
-      dom['auth-google-box'].hidden = isSignedIn;
-    }
-    dom['form-auth'].hidden = isSignedIn;
-
-    if (isSignedIn) {
-      dom['auth-session-summary'].textContent = `Sesión activa: ${state.actor.nombre} (${state.actor.email}) · Rol ${state.actor.rol.toUpperCase()}`;
-      if (dom['form-redeem-team-key']) {
-        const isCliente = state.actor.rol === Logic.ROLES.CLIENTE;
-        dom['form-redeem-team-key'].hidden = !isCliente;
-        if (dom['auth-redeem-error']) dom['auth-redeem-error'].hidden = true;
-        if (dom['auth-redeem-key-input']) dom['auth-redeem-key-input'].value = '';
-      }
-    } else if (dom['btn-google-login'] && dom['auth-google-hint']) {
-      if (state.googleEnabled) {
-        dom['btn-google-login'].classList.remove('is-disabled');
-        dom['btn-google-login'].removeAttribute('aria-disabled');
-        dom['btn-google-login'].href = '/api/auth/google';
-        dom['auth-google-hint'].textContent = 'Inicia sesión libremente con tu cuenta de Google en 1 clic.';
-      } else {
-        dom['btn-google-login'].classList.add('is-disabled');
-        dom['btn-google-login'].setAttribute('aria-disabled', 'true');
-        dom['btn-google-login'].href = '#google-pendiente';
-        dom['auth-google-hint'].textContent =
-          'Google OAuth pendiente de activar en la configuración del servidor. Usa correo y contraseña o configura Google Cloud.';
-      }
-    }
-
-    syncAuthModeFields();
+    renderAuthSessionBox();
     dom['modal-auth'].showModal();
   }
 
@@ -2758,22 +2726,36 @@
     ctx.font = '700 30px "IBM Plex Mono", monospace';
     ctx.fillText(`TICKET: ${formatMoney(state.config.precioTicket)} USD`, width / 2, 336);
 
-    // Manifiesto numerado de premios 01–06 (sin emojis)
+    // Manifiesto numerado de premios (3 lugares en 1 columna o hasta 6 en 2 columnas)
     ctx.textAlign = 'left';
     const prizes = state.config.premios.slice(0, 6);
-    prizes.forEach((p, idx) => {
-      const col = idx % 2;
-      const row = Math.floor(idx / 2);
-      const px = col === 0 ? 112 : 572;
-      const py = 408 + row * 38;
-      const numCode = String(idx + 1).padStart(2, '0');
-      ctx.fillStyle = '#F7D06B';
-      ctx.font = '700 21px "IBM Plex Mono", monospace';
-      ctx.fillText(numCode, px, py);
-      ctx.fillStyle = '#FFFDF9';
-      ctx.font = '600 23px "DM Sans", sans-serif';
-      ctx.fillText(p, px + 42, py);
-    });
+    if (prizes.length <= 3) {
+      let curY = 398;
+      prizes.forEach((p, idx) => {
+        const numCode = String(idx + 1).padStart(2, '0');
+        ctx.fillStyle = '#F7D06B';
+        ctx.font = '700 20px "IBM Plex Mono", monospace';
+        ctx.fillText(numCode, 84, curY);
+        ctx.fillStyle = '#FFFDF9';
+        ctx.font = '600 20px "DM Sans", sans-serif';
+        const used = wrapLeftText(ctx, p, 126, curY, width - 210, 26);
+        curY += Math.max(36, used + 10);
+      });
+    } else {
+      prizes.forEach((p, idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const px = col === 0 ? 112 : 572;
+        const py = 408 + row * 38;
+        const numCode = String(idx + 1).padStart(2, '0');
+        ctx.fillStyle = '#F7D06B';
+        ctx.font = '700 21px "IBM Plex Mono", monospace';
+        ctx.fillText(numCode, px, py);
+        ctx.fillStyle = '#FFFDF9';
+        ctx.font = '600 23px "DM Sans", sans-serif';
+        ctx.fillText(p, px + 42, py);
+      });
+    }
 
     ctx.textAlign = 'center';
     drawRoundedRect(ctx, 70, 526, width - 140, 60, 8, '#FFFDF9', '#E8B948', 2);
@@ -2867,6 +2849,11 @@
       }
     }
     if (line) ctx.fillText(line, x, curY);
+    return curY - y + lineHeight;
+  }
+
+  function wrapLeftText(ctx, text, x, y, maxWidth, lineHeight) {
+    return wrapCenterText(ctx, text, x, y, maxWidth, lineHeight);
   }
 
   /* ========================================================================
