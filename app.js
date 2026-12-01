@@ -20,8 +20,7 @@
     moneda: '$',
     premios: [
       '1er Premio: Chance A — Cocina 4 Hornillas, TV LED 32" y Lavadora Doble Tina',
-      '2do Premio: Chance B — Aire Acondicionado de Ventana 12.000 BTU (110V)',
-      '3er Premio: Chance C — Televisor LED 32"',
+      '2do Premio: Chance B — Aire Acondicionado de Ventana 12.000 BTU (110V) y Televisor LED 32"',
     ],
   };
 
@@ -302,7 +301,8 @@
         (rawPremios.length === 3 &&
           (rawPremios[2] === '3er Premio (1:00 pm): TV 32"' ||
             rawPremios[2] === '3er Premio (1:00 pm): Televisor LED 40" Smart TV' ||
-            rawPremios[2] === '3er Premio (1:00 pm): Televisor LED 32"'));
+            rawPremios[2] === '3er Premio (1:00 pm): Televisor LED 32"' ||
+            rawPremios[2] === '3er Premio: Chance C — Televisor LED 32"'));
       const isLegacySubtitle =
         parsed.subtitulo === 'Electrodomésticos Damasco · 1,000 Números (000 al 999)' ||
         parsed.subtitulo === 'Venga un Abrazo · 1,000 Números (000 al 999)' ||
