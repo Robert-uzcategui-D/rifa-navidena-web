@@ -357,6 +357,13 @@ body {
   flex-shrink: 0;
 }
 
+.hero-draw-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
+  font-style: italic;
+  color: rgba(252, 230, 163, 0.88);
+}
+
 /* Talón dorado perforado */
 .hero-price-card {
   position: relative;

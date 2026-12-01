@@ -15,13 +15,13 @@
 
   const DEFAULT_CONFIG = {
     titulo: 'Gran Rifa Navideña · Combo para tu Hogar',
-    subtitulo: 'Sorteo 16 DIC · Chance A (9:00 am, 11:00 am y 1:00 pm) · 3 Lugares Ganadores',
+    subtitulo: '16 de diciembre - 7:00 PM | Lotería de Caracas',
     precioTicket: 5,
     moneda: '$',
     premios: [
-      '1er Premio (9:00 am): Cocina 4 Hornillas, TV LED 32" y Lavadora Doble Tina',
-      '2do Premio (11:00 am): Aire Acondicionado de Ventana 12.000 BTU (110V)',
-      '3er Premio (1:00 pm): Televisor LED 32"',
+      '1er Premio: Chance A — Cocina 4 Hornillas, TV LED 32" y Lavadora Doble Tina',
+      '2do Premio: Chance B — Aire Acondicionado de Ventana 12.000 BTU (110V)',
+      '3er Premio: Chance C — Televisor LED 32"',
     ],
   };
 
@@ -301,10 +301,12 @@
           rawPremios[5] === 'Cafetera eléctrica') ||
         (rawPremios.length === 3 &&
           (rawPremios[2] === '3er Premio (1:00 pm): TV 32"' ||
-            rawPremios[2] === '3er Premio (1:00 pm): Televisor LED 40" Smart TV'));
+            rawPremios[2] === '3er Premio (1:00 pm): Televisor LED 40" Smart TV' ||
+            rawPremios[2] === '3er Premio (1:00 pm): Televisor LED 32"'));
       const isLegacySubtitle =
         parsed.subtitulo === 'Electrodomésticos Damasco · 1,000 Números (000 al 999)' ||
-        parsed.subtitulo === 'Venga un Abrazo · 1,000 Números (000 al 999)';
+        parsed.subtitulo === 'Venga un Abrazo · 1,000 Números (000 al 999)' ||
+        parsed.subtitulo === 'Sorteo 16 DIC · Chance A (9:00 am, 11:00 am y 1:00 pm) · 3 Lugares Ganadores';
       return {
         titulo: typeof parsed.titulo === 'string' && parsed.titulo.trim() ? parsed.titulo.trim() : DEFAULT_CONFIG.titulo,
         subtitulo:
