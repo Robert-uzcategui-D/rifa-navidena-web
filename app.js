@@ -16,7 +16,7 @@
   const DEFAULT_CONFIG = {
     titulo: 'Gran Rifa Navideña · Combo para tu Hogar',
     subtitulo: 'Sorteo 16 DIC · Chance A (9:00 am, 11:00 am y 1:00 pm) · 3 Lugares Ganadores',
-    precioTicket: 5,
+    precioTicket: 10,
     moneda: '$',
     premios: [
       '1er Premio (9:00 am): Lavadora semi doble tina 13 kg, Cocina 4 hornillas, Freezer 100 Lts y Aire AC 12.000 BTU',
@@ -309,7 +309,10 @@
           typeof parsed.subtitulo === 'string' && !isLegacySubtitle
             ? parsed.subtitulo.trim()
             : DEFAULT_CONFIG.subtitulo,
-        precioTicket: Number(parsed.precioTicket) > 0 ? Number(parsed.precioTicket) : DEFAULT_CONFIG.precioTicket,
+        precioTicket:
+          Number(parsed.precioTicket) > 0 && Number(parsed.precioTicket) !== 5
+            ? Number(parsed.precioTicket)
+            : DEFAULT_CONFIG.precioTicket,
         moneda: typeof parsed.moneda === 'string' && parsed.moneda.trim() ? parsed.moneda.trim() : DEFAULT_CONFIG.moneda,
         premios: isLegacyDefaultPrizes ? [...DEFAULT_CONFIG.premios] : rawPremios,
       };
